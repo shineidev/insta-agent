@@ -23,6 +23,7 @@ cwd = "C:/AI/basalt-main"
 switch_mode = "unload"     # "unload" (POST /unload + /load) or "restart" (stop + start process)
 start_timeout_seconds = 180
 stop_timeout_seconds = 30
+free_vram_mib = 2500       # after unload, wait until the whole GPU uses less than this
 
 [paths]
 output_dir = "output"

@@ -35,6 +35,7 @@ DEFAULTS: dict[str, Any] = {
         "switch_mode": "unload",
         "start_timeout_seconds": 180,
         "stop_timeout_seconds": 30,
+        "free_vram_mib": 2500,
     },
     "paths": {
         "output_dir": "output",

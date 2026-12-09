@@ -14,7 +14,7 @@ working rules.
 |---|---|
 | M0 Basalt on 12 GB | done – see [`docs/SETUP_BASALT.md`](docs/SETUP_BASALT.md) |
 | M1 Skeleton + harness core | done (#9) |
-| M2 GPU phase switching | in progress |
+| M2 GPU phase switching | done – unload/load, ~33 s per switch |
 | M3–M7 | open |
 
 ## Setup (Windows, PowerShell)

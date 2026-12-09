@@ -98,3 +98,29 @@ process restart: unload → generate image → load. M2 should measure both vari
 - Expected startup warnings: no AVX-512 (AVX2 path used); "model larger than free VRAM + RAM: rest is read from SSD".
 - Default config on Giad (`basalt_config.json`, started by `start-basalt.bat`) did not have vision enabled on
   2026-12-09 – add `"vision": "dynamic"` to the Qwen4 entry.
+
+## Phase switching (M2, measured 2026-12-09)
+
+`harness/gpu.py` with `switch_mode = "unload"` against the running server on 8080:
+
+```powershell
+python main.py gpu-check --cycles 2
+```
+
+| | cycle 1 | cycle 2 |
+|---|---|---|
+| release (`POST /unload` + wait for free VRAM) | 2.0 s | 2.8 s |
+| acquire (`POST /load` until loaded) | 31.0 s | 30.0 s |
+| **total per switch** | **33.0 s** | **32.7 s** |
+
+VRAM loaded: ~10.6–10.9 GiB. Unloaded: ~1.45 GiB (desktop only) → **~10.7 GB free for the image model.**
+
+API details verified on Basalt 0.7.2:
+- `GET /v1/status` has a top-level boolean `loaded` and `machine.gpu.used_mib`.
+- `POST /unload` (body `{}`) → `{"status":"unloaded"}` after ~3 s. `loaded` turns false ~1 s *before* the VRAM
+  is released (4.7 GB → 1.4 GB), so the manager also waits for `used_mib < free_vram_mib`.
+- `POST /load` (body `{"model": "Qwen4-35B-A3B"}`) is **synchronous**: it answers after the model is loaded (~29 s).
+- `auto_load: true`: a chat request during the image phase would probably reload the model. Nothing may call the
+  LLM inside `gpu_released()`. `/v1/models` and `/v1/status` do not trigger a load.
+
+The `restart` mode is implemented as fallback but not needed: unload frees everything except the desktop's VRAM.

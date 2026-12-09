@@ -21,13 +21,15 @@ class FakeClock:
 class FakeBasalt:
     """Simulates the Basalt HTTP API and a process. Loading takes `load_ticks` health polls."""
 
-    def __init__(self, up=False, loaded=False, load_ticks=3, up_ticks=2):
+    def __init__(self, up=False, loaded=False, load_ticks=3, up_ticks=2, vram_lag_ticks=0):
         self.up, self.loaded = up, loaded
         self.load_ticks, self.up_ticks = load_ticks, up_ticks
         self.loading = 0
         self.booting = 0
         self.calls = []
         self.terminated = False
+        self.vram_lag_ticks = vram_lag_ticks  # status polls until VRAM is really free after unload
+        self.vram_lag = 0
 
     # --- HTTP
     def http(self, method, url, body, timeout):
@@ -45,10 +47,16 @@ class FakeBasalt:
                 self.loaded = True
         if path == "/unload":
             self.loaded = False
+            self.vram_lag = self.vram_lag_ticks
         elif path == "/load":
             self.loading = self.load_ticks
         elif path == "/v1/status":
-            return {"loaded": self.loaded}
+            if self.loaded or self.vram_lag:
+                self.vram_lag = max(0, self.vram_lag - 1)
+                used = 10800.0
+            else:
+                used = 1400.0
+            return {"loaded": self.loaded, "machine": {"gpu": {"used_mib": used}}}
         return {}
 
     # --- process
@@ -161,3 +169,17 @@ def test_stop_kills_after_timeout():
 def test_invalid_switch_mode():
     with pytest.raises(ValueError):
         BasaltManager(server_url="http://x", switch_mode="sleep")
+
+
+def test_unload_waits_until_vram_is_really_free():
+    fake = FakeBasalt(up=True, loaded=True, vram_lag_ticks=3)
+    manager = make_manager(fake)
+    manager.release_gpu()
+    assert manager.gpu_used_mib() < manager.free_vram_mib
+
+
+def test_unload_times_out_if_vram_stays_used():
+    fake = FakeBasalt(up=True, loaded=True, vram_lag_ticks=10_000)
+    manager = make_manager(fake, stop_timeout=5)
+    with pytest.raises(BasaltError, match="VRAM below"):
+        manager.release_gpu()

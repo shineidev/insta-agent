@@ -4,11 +4,16 @@ The LLM and the image model never share the 12 GB GPU. Before image generation t
 harness frees the VRAM, afterwards it brings the LLM back. Two strategies:
 
 - "unload":  keep the Basalt process running, `POST /unload` then `POST /load`.
-             Fast (~2 s unload, model load ~36 s), no process handling.
+             Fast (~2-3 s unload, ~30 s model load on Giad), no process handling.
 - "restart": stop the whole Basalt process and start it again.
              Slower, but guarantees that every byte of VRAM is free.
 
 Which one is better on Giad is measured in M2; the strategy is a config value.
+
+Note: Basalt reports `auto_load: true` - a chat request while the GPU is released
+would load the model again and steal the VRAM from the image model. So nothing may
+call the LLM inside `gpu_released()`. The health checks here only use `/v1/models`
+and `/v1/status`, which do not trigger a load.
 """
 
 from __future__ import annotations
@@ -57,6 +62,7 @@ class BasaltManager:
     start_timeout: float = 180.0
     stop_timeout: float = 30.0
     poll_interval: float = 1.0
+    free_vram_mib: float = 2500.0  # after unload, wait until the GPU uses less than this
     http: HttpFn = http_json
     popen: Callable[..., Any] = subprocess.Popen
     sleep: Callable[[float], None] = time.sleep
@@ -75,6 +81,7 @@ class BasaltManager:
             switch_mode=gpu_config.get("switch_mode", "unload"),
             start_timeout=gpu_config.get("start_timeout_seconds", 180),
             stop_timeout=gpu_config.get("stop_timeout_seconds", 30),
+            free_vram_mib=gpu_config.get("free_vram_mib", 2500),
         )
 
     def __post_init__(self) -> None:
@@ -98,6 +105,20 @@ class BasaltManager:
         except (OSError, ValueError):
             return False
         return bool(status.get("loaded"))
+
+    def gpu_used_mib(self) -> float | None:
+        """VRAM in use on the whole GPU as reported by Basalt (`machine.gpu.used_mib`), or None."""
+        try:
+            status = self.http("GET", f"{self.server_url}/v1/status", None, 2.0)
+        except (OSError, ValueError):
+            return None
+        used = status.get("machine", {}).get("gpu", {}).get("used_mib")
+        return float(used) if used is not None else None
+
+    def vram_is_free(self) -> bool:
+        """True if GPU memory use dropped below `free_vram_mib` (unknown counts as free)."""
+        used = self.gpu_used_mib()
+        return used is None or used < self.free_vram_mib
 
     def wait_until(self, check: Callable[[], bool], what: str, timeout: float) -> float:
         """Poll `check` until it is true; return the seconds it took or raise BasaltError."""
@@ -140,14 +161,16 @@ class BasaltManager:
         """Unload the model; the server keeps running with (almost) no VRAM in use."""
         self.http("POST", f"{self.server_url}/unload", {}, 30.0)
         self.wait_until(lambda: not self.is_loaded(), "model unloaded", self.stop_timeout)
+        # Measured on Giad: "loaded" turns false ~1 s before the VRAM is really released
+        # (4.7 GB -> 1.4 GB). Waiting here prevents an out-of-memory error in the image model.
+        self.wait_until(self.vram_is_free, f"VRAM below {self.free_vram_mib:.0f} MiB", self.stop_timeout)
 
     def load(self) -> None:
         """Load the model into a running server and wait until it is ready."""
         body = {"model": self.model} if self.model else {}
-        try:
-            self.http("POST", f"{self.server_url}/load", body, 30.0)
-        except TimeoutError:
-            pass  # some builds answer only after loading; readiness is checked below anyway
+        # Basalt 0.7.2 answers POST /load only after the model is loaded (~30 s on Giad),
+        # so the request timeout must be as long as the start timeout.
+        self.http("POST", f"{self.server_url}/load", body, self.start_timeout)
         self.wait_until(self.is_loaded, "model loaded", self.start_timeout)
 
     # ------------------------------------------------------ phase switching
