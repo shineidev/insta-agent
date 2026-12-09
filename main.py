@@ -2,6 +2,7 @@
 
     python main.py check              # is Basalt reachable? chat + native tool call smoke test
     python main.py gpu-check          # measure one GPU phase switch (release + acquire)
+    python main.py image-check "..."  # release GPU, render one image, watermark it, bring the LLM back
     python main.py run --dry-run      # (M4) full pipeline without publishing
     python main.py run [--auto]       # (M5) full pipeline with publishing
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from harness.agent import Agent, AgentConfig
 from harness.config import load_config, load_dotenv_file
@@ -57,6 +59,22 @@ def gpu_check(config: dict, cycles: int) -> int:
     return 0
 
 
+def image_check(config: dict, prompt: str, seed: int) -> int:
+    """Real-hardware test of phase 2: free the GPU, generate + post-process one image, reload the LLM."""
+    from insta_bot.imagegen import ImageGenConfig, generate_image
+    from insta_bot.postprocess import finalize_image
+
+    out_dir = Path(config["paths"]["output_dir"]) / "image-check"
+    manager = BasaltManager.from_config(config["gpu"], model=config["llm"]["model"])
+    image_config = ImageGenConfig.from_dict(config["imagegen"])
+    with manager.gpu_released():
+        result = generate_image(prompt, out_dir / f"raw_{seed}.png", image_config, seed)
+    final = finalize_image(result.path, out_dir / f"final_{seed}.jpg")
+    print(f"image:   {final} ({result.model}, {result.seconds:.1f}s incl. load/unload)")
+    print(f"gpu:     {manager.timings}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch to a command."""
     parser = argparse.ArgumentParser(prog="insta-agent")
@@ -65,6 +83,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="smoke test the LLM server (Basalt must be running)")
     gpu = sub.add_parser("gpu-check", help="measure GPU phase switching with the real Basalt")
     gpu.add_argument("--cycles", type=int, default=2)
+    image = sub.add_parser("image-check", help="generate one test image with phase switching")
+    image.add_argument("prompt", nargs="?", default="hyperrealistic photo of a pigeon as CEO in a board meeting")
+    image.add_argument("--seed", type=int, default=42)
     run = sub.add_parser("run", help="create (and publish) one post")
     run.add_argument("--dry-run", action="store_true", help="do everything except publishing")
     run.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
@@ -77,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
         return check(config)
     if args.command == "gpu-check":
         return gpu_check(config, args.cycles)
+    if args.command == "image-check":
+        return image_check(config, args.prompt, args.seed)
     print("The 'run' command arrives with milestone M4 (pipeline).", file=sys.stderr)
     return 2
 

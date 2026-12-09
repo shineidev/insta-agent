@@ -25,5 +25,12 @@ start_timeout_seconds = 180
 stop_timeout_seconds = 30
 free_vram_mib = 2500       # after unload, wait until the whole GPU uses less than this
 
+[imagegen]
+model = "z-image-turbo"    # or "sdxl" (fallback)
+width = 1088               # 4:5, multiple of 16; scaled to 1080x1350 afterwards
+height = 1360
+quantization = "bnb_8bit"  # "none" | "bnb_8bit" | "bnb_4bit" (bf16 Z-Image does not fit in 12 GB)
+offload = "model"          # "none" | "model" | "sequential"
+
 [paths]
 output_dir = "output"

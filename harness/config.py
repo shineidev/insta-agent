@@ -37,6 +37,13 @@ DEFAULTS: dict[str, Any] = {
         "stop_timeout_seconds": 30,
         "free_vram_mib": 2500,
     },
+    "imagegen": {
+        "model": "z-image-turbo",
+        "width": 1088,
+        "height": 1360,
+        "quantization": "bnb_8bit",
+        "offload": "model",
+    },
     "paths": {
         "output_dir": "output",
     },
