@@ -4,18 +4,22 @@ The model only lives on the GPU for the few seconds it needs. `generate_image`
 always unloads it again (try/finally), so Basalt can get its VRAM back.
 
 Main model: Z-Image Turbo (`ZImagePipeline`, 8 steps, no CFG). Fallback: SDXL.
-On a 12 GB card the bf16 Z-Image transformer (~12 GB) does not fit next to
-anything else, so the pipeline is quantized (bitsandbytes) and offloaded to CPU
-component by component. All of this is configurable in `[imagegen]`.
+On a 12 GB card the bf16 Z-Image transformer (~12 GB) does not fit, so it is
+quantized to 4 bit (bitsandbytes NF4) and the pipeline is offloaded to CPU
+component by component (measured on Giad: 16 s per image, 6.8 GB peak VRAM). All of this is configurable in `[imagegen]`.
 """
 
 from __future__ import annotations
 
 import gc
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+# transformers 5 swaps in Hub kernels (liger) that need triton, which does not exist on Windows.
+os.environ.setdefault("USE_HUB_KERNELS", "NO")
 
 # Known models: which diffusers pipeline class to use and sensible defaults.
 MODEL_PRESETS: dict[str, dict[str, Any]] = {
@@ -56,7 +60,9 @@ class ImageGenConfig:
     height: int = 1360
     steps: int | None = None  # None = preset default
     guidance_scale: float | None = None
-    quantization: str = "bnb_8bit"  # "none" | "bnb_8bit" | "bnb_4bit"
+    # bnb_4bit: 16 s per image on Giad. bnb_8bit was unusably slow (>20 min, bf16->fp16 casts
+    # in every matmul), and "none" does not fit: the bf16 transformer alone is ~12 GB.
+    quantization: str = "bnb_4bit"  # "none" | "bnb_8bit" | "bnb_4bit"
     offload: str = "model"  # "none" | "model" | "sequential"
     negative_prompt: str = ""
 

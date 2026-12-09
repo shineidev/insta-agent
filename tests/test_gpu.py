@@ -183,3 +183,22 @@ def test_unload_times_out_if_vram_stays_used():
     manager = make_manager(fake, stop_timeout=5)
     with pytest.raises(BasaltError, match="VRAM below"):
         manager.release_gpu()
+
+
+def test_started_basalt_does_not_inherit_console(tmp_path):
+    fake = FakeBasalt()
+    seen = {}
+    original = fake.popen
+
+    def popen(command, **kwargs):
+        seen.update(kwargs)
+        return original(command, **kwargs)
+
+    fake.popen = popen
+    manager = make_manager(fake)
+    manager.popen = popen
+    manager.log_path = str(tmp_path / "logs" / "basalt.log")
+    manager.start()
+    assert seen["stdin"] == subprocess.DEVNULL
+    assert seen["stdout"].name.endswith("basalt.log")
+    seen["stdout"].close()

@@ -68,6 +68,7 @@ class BasaltManager:
     sleep: Callable[[float], None] = time.sleep
     clock: Callable[[], float] = time.monotonic
     process: Any = None  # only set when *we* started the server
+    log_path: str | None = None  # Basalt console output goes here (None = discarded)
     timings: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
@@ -82,12 +83,20 @@ class BasaltManager:
             start_timeout=gpu_config.get("start_timeout_seconds", 180),
             stop_timeout=gpu_config.get("stop_timeout_seconds", 30),
             free_vram_mib=gpu_config.get("free_vram_mib", 2500),
+            log_path=gpu_config.get("log_path") or None,
         )
 
     def __post_init__(self) -> None:
         if self.switch_mode not in ("unload", "restart"):
             raise ValueError(f"switch_mode must be 'unload' or 'restart', not {self.switch_mode!r}")
         self.server_url = self.server_url.rstrip("/")
+
+    def _log_file(self) -> Any:
+        """Open the Basalt log file for appending, or DEVNULL if no log path is configured."""
+        if not self.log_path:
+            return subprocess.DEVNULL
+        Path(self.log_path).parent.mkdir(parents=True, exist_ok=True)
+        return open(self.log_path, "ab")  # noqa: SIM115 - handle is owned by the child process
 
     # ------------------------------------------------------------- health
     def is_up(self) -> bool:
@@ -136,7 +145,15 @@ class BasaltManager:
         if not self.is_up():
             if not self.command:
                 raise BasaltError("Basalt is not running and no start command is configured ([gpu].command).")
-            self.process = self.popen(self.command, cwd=self.cwd, **_new_process_group())
+            # Basalt must not inherit our console handles: otherwise it dies with (or blocks) the caller.
+            self.process = self.popen(
+                self.command,
+                cwd=self.cwd,
+                stdin=subprocess.DEVNULL,
+                stdout=self._log_file(),
+                stderr=subprocess.STDOUT,
+                **_new_process_group(),
+            )
             self.wait_until(self.is_up, "HTTP server up", self.start_timeout)
         if not self.is_loaded():
             self.load()

@@ -36,12 +36,13 @@ DEFAULTS: dict[str, Any] = {
         "start_timeout_seconds": 180,
         "stop_timeout_seconds": 30,
         "free_vram_mib": 2500,
+        "log_path": "output/logs/basalt.log",
     },
     "imagegen": {
         "model": "z-image-turbo",
         "width": 1088,
         "height": 1360,
-        "quantization": "bnb_8bit",
+        "quantization": "bnb_4bit",
         "offload": "model",
     },
     "paths": {
