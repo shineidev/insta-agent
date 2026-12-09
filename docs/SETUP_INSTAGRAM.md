@@ -20,6 +20,18 @@ current labels if they differ.
 5. Permissions needed: `instagram_business_basic`, `instagram_business_content_publish`.
    Your own account works with Standard Access, so no App Review is needed (Advanced Access would need it).
 
+### Current state on 2026-12-09 and known blocker
+
+- App **"kira-bot"** exists (use case *Manage messaging & content on Instagram*), created with a new bot Facebook account.
+- Blocker: the dashboard wanted a **Business Portfolio**, and the new Facebook account is "too new" to create one.
+- Fix options, in this order:
+  1. In the app dashboard under **App roles → Roles**, add your **personal Facebook account as Administrator**,
+     accept the invite, and create/attach the Business Portfolio with that account.
+  2. Check whether the path **Instagram → API setup with Instagram business login → Generate token** works
+     without a portfolio. Meta's docs for Instagram Login name no Facebook Page or portfolio requirement; the
+     portfolio prompt usually belongs to the Facebook-Login / "unified" setup.
+- Never paste passwords or tokens into chats, issues or commits. The token goes only into `.env`.
+
 ## 3. Token and user id
 
 1. In **Instagram → API setup with Instagram business login**, click **Generate token** next to the account,
