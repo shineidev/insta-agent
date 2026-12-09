@@ -12,8 +12,8 @@ working rules.
 
 | Milestone | State |
 |---|---|
-| M0 Basalt on 12 GB | open |
-| M1 Skeleton + harness core | done (this branch) |
+| M0 Basalt on 12 GB | done – see [`docs/SETUP_BASALT.md`](docs/SETUP_BASALT.md) |
+| M1 Skeleton + harness core | done (#9) |
 | M2–M7 | open |
 
 ## Setup (Windows, PowerShell)
