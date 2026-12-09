@@ -60,9 +60,9 @@ class ImageGenConfig:
     height: int = 1360
     steps: int | None = None  # None = preset default
     guidance_scale: float | None = None
-    # bnb_4bit: 16 s per image on Giad. bnb_8bit was unusably slow (>20 min, bf16->fp16 casts
-    # in every matmul), and "none" does not fit: the bf16 transformer alone is ~12 GB.
-    quantization: str = "bnb_4bit"  # "none" | "bnb_8bit" | "bnb_4bit"
+    # bnb_4bit: 16 s per image on Giad. 8-bit was removed: unusably slow (>20 min, bf16->fp16
+    # casts in every matmul). "none" only fits for SDXL: the bf16 Z-Image transformer is ~12 GB.
+    quantization: str = "bnb_4bit"  # "bnb_4bit" | "none"
     offload: str = "model"  # "none" | "model" | "sequential"
     negative_prompt: str = ""
 
@@ -91,14 +91,12 @@ def load_pipeline(config: ImageGenConfig) -> Any:
     if config.quantization != "none":
         from diffusers.quantizers import PipelineQuantizationConfig
 
-        backend = {"bnb_8bit": "bitsandbytes_8bit", "bnb_4bit": "bitsandbytes_4bit"}[config.quantization]
-        quant_kwargs: dict[str, Any] = {"load_in_8bit": True} if backend.endswith("8bit") else {
-            "load_in_4bit": True,
-            "bnb_4bit_quant_type": "nf4",
-            "bnb_4bit_compute_dtype": torch.bfloat16,
-        }
+        if config.quantization != "bnb_4bit":
+            raise ValueError(f"quantization must be 'bnb_4bit' or 'none', not {config.quantization!r}")
         kwargs["quantization_config"] = PipelineQuantizationConfig(
-            quant_backend=backend, quant_kwargs=quant_kwargs, components_to_quantize=preset["quantize_components"]
+            quant_backend="bitsandbytes_4bit",
+            quant_kwargs={"load_in_4bit": True, "bnb_4bit_quant_type": "nf4", "bnb_4bit_compute_dtype": torch.bfloat16},
+            components_to_quantize=preset["quantize_components"],
         )
 
     pipe = pipeline_cls.from_pretrained(preset["model_id"], **kwargs)
