@@ -1,0 +1,20 @@
+# Secrets and local config
+.env
+config.toml
+
+# Generated data (images, drafts, traces, run logs)
+output/*
+!output/.gitkeep
+
+# Model files
+*.safetensors
+*.gguf
+*.bin
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/

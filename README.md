@@ -1,1 +1,74 @@
 # insta-agent
+
+Local Instagram content agent with a **self-built Python harness**. A local LLM (Qwen4-35B-A3B on
+[Basalt](https://github.com/jesdga95/basalt)) plans absurd, hyperrealistic image posts, a local image
+model (Z-Image Turbo via `diffusers`) renders them, and the result is published to Instagram with clear
+AI labeling. Everything except the Instagram Graph API runs on one Windows PC with a 12 GB GPU.
+
+See [`HANDOFF.md`](HANDOFF.md) for goals, decisions and milestones, and [`CLAUDE.md`](CLAUDE.md) for
+working rules.
+
+## Status
+
+| Milestone | State |
+|---|---|
+| M0 Basalt on 12 GB | open |
+| M1 Skeleton + harness core | done (this branch) |
+| M2–M7 | open |
+
+## Setup (Windows, PowerShell)
+
+```powershell
+conda env create -f environment.yml
+conda activate insta-agent
+Copy-Item config.example.toml config.toml   # adjust base_url / model if needed
+Copy-Item .env.example .env                 # Instagram token, needed from M5 on
+```
+
+## Usage
+
+```powershell
+pytest                    # offline tests, no GPU or server needed
+python main.py check      # smoke test against a running Basalt server (models, chat, tool call)
+```
+
+`python main.py run [--dry-run] [--auto]` arrives with M4/M5.
+
+## Harness at a glance
+
+| File | Building block |
+|---|---|
+| `harness/llm.py` | Model: OpenAI-compatible client, retries, `<think>` stripping, usage stats (tokens/s) |
+| `harness/tools.py` | Tools: Python function + docstring → JSON schema, validated and safe execution |
+| `harness/agent.py` | Loop + guardrails: native tool calls or JSON fallback, `max_steps`, approval gate, `stop_tools` |
+| `harness/trace.py` | Observability: JSONL trace of every model call and tool call |
+| `harness/config.py` | Config: `config.toml` over defaults, secrets only from environment / `.env` |
+
+`harness/` is generic and never imports from `insta_bot/`.
+
+Minimal example:
+
+```python
+from harness.agent import Agent, AgentConfig
+from harness.config import load_config
+from harness.llm import LLMClient
+from harness.tools import ToolRegistry
+from harness.trace import Tracer
+
+registry = ToolRegistry()
+
+@registry.register()
+def save_idea(topic: str) -> str:
+    """Save a post idea.
+
+    Args:
+        topic: the absurd scene in a few words
+    """
+    return f"saved {topic}"
+
+llm = LLMClient.from_config(load_config()["llm"])
+agent = Agent(llm, registry, AgentConfig("You plan Instagram posts.", stop_tools=("save_idea",)),
+              tracer=Tracer("output/traces/demo.jsonl"))
+result = agent.run("Plan one post.")
+print(result.final, result.stats, llm.stats.as_dict())
+```
