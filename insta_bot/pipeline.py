@@ -11,7 +11,6 @@ Phase 5  REPORT            runs.csv row + JSONL trace
 from __future__ import annotations
 
 import csv
-import shutil
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -190,11 +189,11 @@ class Pipeline:
             with self.gpu.gpu_released():
                 result = self.render(prompt, raw_path, base_seed + attempt)
             record.imagegen_seconds += round(float(getattr(result, "seconds", 0.0)), 2)
-            candidate = finalize_image(raw_path, self.out / "images" / f"{state.run_id}_{attempt}.jpg")
-            tracer.log("image", attempt=attempt, prompt=prompt, path=str(candidate))
+            tracer.log("image", attempt=attempt, prompt=prompt, path=str(raw_path))
 
             self.log("[3/5] CRITIC")
-            review = review_image(self.llm, candidate, state.topic, prompt)
+            # The critic sees the raw image: our own "AI" watermark must not cost points.
+            review = review_image(self.llm, raw_path, state.topic, prompt)
             state.critic_scores.append(review.score)
             record.format_errors += int(review.format_error)
             tracer.log("critic", attempt=attempt, score=review.score, reasons=review.reasons)
@@ -202,9 +201,8 @@ class Pipeline:
 
             if review.score >= self.config.min_score:
                 state.image_prompt = prompt
-                state.final_image = self.out / "outbox" / f"{state.run_id}.jpg"
-                state.final_image.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(candidate, state.final_image)
+                # Crop + watermark happen only for the approved image, right before it goes to the outbox.
+                state.final_image = finalize_image(raw_path, self.out / "outbox" / f"{state.run_id}.jpg")
                 return True
             prompt = review.improved_prompt
 

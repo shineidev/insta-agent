@@ -209,15 +209,16 @@ approval gate, JSONL trace, run stats) may be reused as a starting point for M1.
 | 2026-12-09 | M0 (#1) | Basalt v0.7.2 on Giad: Qwen4-35B-A3B and Gemma 4 both pass chat, tool call, vision on 12 GB. Report: `docs/SETUP_BASALT.md`. Merged as PR #10. |
 | 2026-12-09 | M2 (#3) | `harness/gpu.py`: unload/load phase switching, ~33 s per switch, ~10.7 GB VRAM free for images (measured on Giad). `main.py gpu-check`. |
 | 2026-12-09 | M3 (#4) | Z-Image Turbo on Giad: `bnb_4bit` + model offload = 16 s/image, 6.8 GB peak VRAM; 8-bit unusable (>20 min). Fixes: `USE_HUB_KERNELS=NO` (no triton on Windows), torch pinned to cu128 build, Basalt log file. Python venv instead of conda on Giad. Details: `docs/SETUP_IMAGEGEN.md`. |
+| 2026-12-09 | M4 (#5) | 3-role pipeline (Planner → Designer + vision critic → Publisher) dry run on Giad: "Sloth as Formula 1 pit crew chief", critic 6 → 7, status dry_run, 312 s total (LLM 69 s @ 43 tok/s, images 154 s, Basalt switching 89 s), 0 tool/format errors. Fixes: wait for Basalt `startup.state == ready` (503 on early /load), critic sees the raw image (watermark cost points). Vision enabled in Giad's `basalt_config.json` (backup kept). |
 | 2026-12-09 | Rules | Merge rule: Claude merges only after asking Tobias about that specific PR (see `CLAUDE.md`). |
 
-### Open design question (decide before M4)
-Tobias proposed multiple agent roles. Proposal: **Planner** (topic brainstorming, history check) →
+### Agent roles (implemented in M4)
+Tobias proposed multiple agent roles. Implemented: **Planner** (topic brainstorming, history check) →
 **Designer** (image prompt, then rates the image via vision = critic step) → **Publisher** (caption + hashtags,
 calls `publish_post` behind the approval gate; Graph API logic stays deterministic code). All roles run
-sequentially on the same loaded Qwen4, each as its own `Agent` instance. Not yet confirmed.
+sequentially on the same loaded Qwen4, each as its own `Agent` instance.
 
 ### Next
-- Tobias: add `"vision": "dynamic"` to the Qwen4 entry in `C:\AI\basalt-main\basalt_config.json`.
-- M4 (#5): planner/designer/publisher + dry-run pipeline (prepared locally, 3-role design).
-- Designer prompt must state the absurd action explicitly (first test image: pigeon stood on the table, no "CEO" pose).
+- M5 (#6): Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
+  (Creator account, Meta app, token in `.env`, `winget install Cloudflare.cloudflared`).
+- M6 (#7): Task Scheduler at 18:00 with `--auto`. M7 (#8): `docs/ARCHITECTURE.md` for the presentation.

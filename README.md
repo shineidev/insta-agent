@@ -16,7 +16,8 @@ working rules.
 | M1 Skeleton + harness core | done (#9) |
 | M2 GPU phase switching | done – unload/load, ~33 s per switch |
 | M3 Image generation | done – Z-Image Turbo 4-bit, 16 s/image, see [`docs/SETUP_IMAGEGEN.md`](docs/SETUP_IMAGEGEN.md) |
-| M4–M7 | open |
+| M4 Agents + pipeline | done – dry run on Giad: 5 min per post incl. one critic retry |
+| M5–M7 | open |
 
 ## Setup (Windows, PowerShell)
 

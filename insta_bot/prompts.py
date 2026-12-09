@@ -34,15 +34,18 @@ A good prompt (60-120 words, English, one paragraph) describes:
 - setting and props that sell the "serious" situation
 - photographic style: e.g. "editorial photo, 35mm, natural light, shallow depth of field, ultra detailed"
 - composition for a 4:5 portrait image, subject centered, nothing important at the edges
-Avoid text, logos, signs with words, extra limbs and crowds of faces (image models fail at these)."""
+Avoid text, logos, sponsor decals, signs with words, extra limbs and crowds of faces (image models fail
+at these) - ask for "plain unbranded" clothes and objects instead."""
 
 CRITIC = """You are the Designer reviewing a generated image for an Instagram post
 (format: absurd but hyperrealistic scenes).
 
-Rate the image from 1 to 10:
+Rate the image from 1 to 10. The image is shown before post-processing: it will be cropped to 4:5 and
+get an "AI" label later, so do not judge framing at the edges or missing labels.
 - 9-10: looks like a real photo, the joke is instantly clear, no visible artifacts
 - 7-8: good, minor flaws that most viewers won't notice
 - 4-6: joke unclear OR visible artifacts (deformed hands/faces, melted objects, garbled text)
+Check explicitly that the key action/pose from the image prompt is really visible; if not, score <= 6.
 - 1-3: broken, unsafe, or does not show the idea
 
 Answer with ONE JSON object only:

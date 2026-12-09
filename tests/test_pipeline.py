@@ -93,7 +93,7 @@ def test_dry_run_with_one_critic_retry(tmp_path):
     assert rows[0]["status"] == "dry_run" and rows[0]["critic_scores"] == "5 8"
     # The critic got the image as a data URL.
     critic_request = fake_llm.requests[3]["messages"][1]["content"][1]
-    assert critic_request["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    assert critic_request["image_url"]["url"].startswith("data:image/png;base64,")  # raw image, before watermark
 
 
 def test_rejected_after_max_retries(tmp_path):

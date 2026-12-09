@@ -115,6 +115,14 @@ class BasaltManager:
             return False
         return bool(status.get("loaded"))
 
+    def is_ready(self) -> bool:
+        """True once Basalt finished its startup checks (`/v1/status` startup.state == "ready")."""
+        try:
+            status = self.http("GET", f"{self.server_url}/v1/status", None, 2.0)
+        except (OSError, ValueError):
+            return False
+        return status.get("startup", {}).get("state", "ready") == "ready"
+
     def gpu_used_mib(self) -> float | None:
         """VRAM in use on the whole GPU as reported by Basalt (`machine.gpu.used_mib`), or None."""
         try:
@@ -155,6 +163,8 @@ class BasaltManager:
                 **_new_process_group(),
             )
             self.wait_until(self.is_up, "HTTP server up", self.start_timeout)
+        # /v1/models answers while Basalt is still "starting"; POST /load then fails with 503.
+        self.wait_until(self.is_ready, "server startup finished", self.start_timeout)
         if not self.is_loaded():
             self.load()
         return self._record("start", start)
