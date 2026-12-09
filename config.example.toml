@@ -30,8 +30,12 @@ log_path = "output/logs/basalt.log"  # Basalt console output when the harness st
 model = "z-image-turbo"    # or "sdxl" (fallback)
 width = 1088               # 4:5, multiple of 16; scaled to 1080x1350 afterwards
 height = 1360
-quantization = "bnb_4bit"  # "none" | "bnb_8bit" | "bnb_4bit" (4 bit: 16 s/image; 8 bit is far too slow)
+quantization = "bnb_4bit"  # "bnb_4bit" (16 s/image) or "none" (SDXL only; bf16 Z-Image does not fit)
 offload = "model"          # "none" | "model" | "sequential"
+
+[pipeline]
+min_score = 7              # critic score needed to publish (1-10)
+max_retries = 2            # regenerate at most this often with the improved prompt
 
 [paths]
 output_dir = "output"

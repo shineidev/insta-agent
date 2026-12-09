@@ -3,7 +3,7 @@
     python main.py check              # is Basalt reachable? chat + native tool call smoke test
     python main.py gpu-check          # measure one GPU phase switch (release + acquire)
     python main.py image-check "..."  # release GPU, render one image, watermark it, bring the LLM back
-    python main.py run --dry-run      # (M4) full pipeline without publishing
+    python main.py run --dry-run      # full pipeline without publishing
     python main.py run [--auto]       # (M5) full pipeline with publishing
 """
 
@@ -75,6 +75,35 @@ def image_check(config: dict, prompt: str, seed: int) -> int:
     return 0
 
 
+def run(config: dict, dry_run: bool, auto: bool) -> int:
+    """Create one post: plan -> generate -> critic -> publish -> report."""
+    from insta_bot.imagegen import ImageGenConfig, generate_image
+    from insta_bot.pipeline import Pipeline, PipelineConfig
+
+    if not dry_run:
+        print("Real publishing arrives with milestone M5. Use --dry-run for now.", file=sys.stderr)
+        return 2
+
+    image_config = ImageGenConfig.from_dict(config["imagegen"])
+    pipeline_cfg = config["pipeline"]
+    pipeline = Pipeline(
+        PipelineConfig(
+            output_dir=Path(config["paths"]["output_dir"]),
+            tool_mode=config["agent"]["mode"],
+            max_steps=config["agent"]["max_steps"],
+            min_score=pipeline_cfg["min_score"],
+            max_retries=pipeline_cfg["max_retries"],
+            dry_run=dry_run,
+            auto=auto or config["agent"]["auto_approve"],
+        ),
+        llm=LLMClient.from_config(config["llm"]),
+        gpu=BasaltManager.from_config(config["gpu"], model=config["llm"]["model"]),
+        render=lambda prompt, path, seed: generate_image(prompt, path, image_config, seed),
+    )
+    record = pipeline.run()
+    return 0 if record.status in ("published", "dry_run") else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch to a command."""
     parser = argparse.ArgumentParser(prog="insta-agent")
@@ -86,9 +115,9 @@ def main(argv: list[str] | None = None) -> int:
     image = sub.add_parser("image-check", help="generate one test image with phase switching")
     image.add_argument("prompt", nargs="?", default="hyperrealistic photo of a pigeon as CEO in a board meeting")
     image.add_argument("--seed", type=int, default=42)
-    run = sub.add_parser("run", help="create (and publish) one post")
-    run.add_argument("--dry-run", action="store_true", help="do everything except publishing")
-    run.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
+    run_parser = sub.add_parser("run", help="create (and publish) one post")
+    run_parser.add_argument("--dry-run", action="store_true", help="do everything except publishing")
+    run_parser.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
     args = parser.parse_args(argv)
 
     load_dotenv_file()
@@ -100,8 +129,7 @@ def main(argv: list[str] | None = None) -> int:
         return gpu_check(config, args.cycles)
     if args.command == "image-check":
         return image_check(config, args.prompt, args.seed)
-    print("The 'run' command arrives with milestone M4 (pipeline).", file=sys.stderr)
-    return 2
+    return run(config, args.dry_run, args.auto)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,127 @@
+"""End-to-end dry run with fake LLM, fake GPU and fake image model."""
+
+import csv
+import json
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+from PIL import Image
+
+from harness.llm import LLMClient
+from insta_bot.pipeline import Pipeline, PipelineConfig
+from tests.fakes import FakeOpenAI, call, reply
+
+GOOD_PROMPT = " ".join(["editorial photo of a pigeon in a suit chairing a board meeting"] * 3)
+CAPTION_ARGS = {"caption": "Quarterly crumbs are up.", "hashtags": ["#absurd", "#pigeon", "#ceo"]}
+
+
+class FakeGpu:
+    def __init__(self):
+        self.released = False
+        self.events = []
+        self.timings = []
+
+    def start(self):
+        self.events.append("start")
+        return 0.0
+
+    @contextmanager
+    def gpu_released(self):
+        self.released = True
+        self.events.append("release")
+        self.timings.append({"event": "release_gpu", "seconds": 2.0})
+        try:
+            yield
+        finally:
+            self.released = False
+            self.events.append("acquire")
+            self.timings.append({"event": "acquire_gpu", "seconds": 30.0})
+
+    def restart_seconds(self):
+        return 32.0
+
+
+def make_pipeline(tmp_path, script, **config):
+    fake_llm = FakeOpenAI(script)
+    gpu = FakeGpu()
+    renders = []
+
+    def render(prompt, raw_path, seed):
+        assert gpu.released, "image generation must run while the GPU is released"
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (1088, 1360), "gray").save(raw_path)
+        renders.append((prompt, seed))
+        return SimpleNamespace(seconds=4.0)
+
+    pipeline = Pipeline(
+        PipelineConfig(output_dir=tmp_path, seed=100, **config),
+        LLMClient(client=fake_llm, model="m"),
+        gpu,
+        render,
+        approve=lambda q: False,
+        log=lambda line: None,
+    )
+    return pipeline, fake_llm, gpu, renders
+
+
+def planning_script():
+    return [
+        call("get_recent_posts", {}),
+        call("save_idea", {"topic": "pigeon as CEO in a board meeting", "concept": "A pigeon chairs the meeting."}),
+        call("save_image_prompt", {"image_prompt": GOOD_PROMPT}),
+    ]
+
+
+def test_dry_run_with_one_critic_retry(tmp_path):
+    script = planning_script() + [
+        reply('{"score": 5, "reasons": "hands melted", "improved_prompt": "better prompt with no hands visible at all"}'),
+        reply('```json\n{"score": 8, "reasons": "great", "improved_prompt": "same"}\n```'),
+        call("save_draft", CAPTION_ARGS),
+        call("publish_post", {}),
+    ]
+    pipeline, fake_llm, gpu, renders = make_pipeline(tmp_path, script)
+    record = pipeline.run()
+
+    assert record.status == "dry_run", record.error
+    assert record.critic_scores == [5, 8] and record.retries == 1
+    assert renders[1] == ("better prompt with no hands visible at all", 101)
+    assert gpu.events == ["start", "release", "acquire", "release", "acquire"]
+    assert record.basalt_restart_seconds == 64.0
+    assert list((tmp_path / "outbox").glob("*.jpg"))
+    assert json.loads((tmp_path / "history.json").read_text())[0]["status"] == "dry_run"
+    rows = list(csv.DictReader((tmp_path / "runs.csv").open()))
+    assert rows[0]["status"] == "dry_run" and rows[0]["critic_scores"] == "5 8"
+    # The critic got the image as a data URL.
+    critic_request = fake_llm.requests[3]["messages"][1]["content"][1]
+    assert critic_request["image_url"]["url"].startswith("data:image/png;base64,")  # raw image, before watermark
+
+
+def test_rejected_after_max_retries(tmp_path):
+    low = '{"score": 3, "reasons": "bad", "improved_prompt": "another try with a much clearer subject"}'
+    pipeline, *_ = make_pipeline(tmp_path, planning_script() + [reply(low)] * 3)
+    record = pipeline.run()
+    assert record.status == "rejected" and record.critic_scores == [3, 3, 3]
+    assert not (tmp_path / "history.json").exists()
+    assert not list((tmp_path / "outbox").glob("*.jpg"))
+
+
+def test_failure_is_logged(tmp_path):
+    pipeline, *_ = make_pipeline(tmp_path, [reply("I refuse to call tools.")])
+    record = pipeline.run()
+    assert record.status == "failed" and "planner did not save an idea" in record.error
+    assert (tmp_path / "runs.csv").exists()
+
+
+def test_real_publish_needs_approval(tmp_path):
+    script = planning_script() + [
+        reply('{"score": 9, "reasons": "ok", "improved_prompt": "x"}'),
+        call("save_draft", CAPTION_ARGS),
+        call("publish_post", {}),
+        reply("The user declined."),
+    ]
+    published = []
+    pipeline, fake_llm, *_ = make_pipeline(tmp_path, script, dry_run=False)
+    pipeline.publish_fn = lambda image, caption: published.append(caption) or "media_1"
+    record = pipeline.run()
+    assert published == []  # approve() returned False
+    assert record.status == "declined"

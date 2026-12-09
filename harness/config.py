@@ -45,6 +45,10 @@ DEFAULTS: dict[str, Any] = {
         "quantization": "bnb_4bit",
         "offload": "model",
     },
+    "pipeline": {
+        "min_score": 7,
+        "max_retries": 2,
+    },
     "paths": {
         "output_dir": "output",
     },

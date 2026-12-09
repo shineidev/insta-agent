@@ -30,6 +30,7 @@ class FakeBasalt:
         self.terminated = False
         self.vram_lag_ticks = vram_lag_ticks  # status polls until VRAM is really free after unload
         self.vram_lag = 0
+        self.starting_ticks = 0  # status polls that still report startup.state == "starting"
 
     # --- HTTP
     def http(self, method, url, body, timeout):
@@ -56,7 +57,9 @@ class FakeBasalt:
                 used = 10800.0
             else:
                 used = 1400.0
-            return {"loaded": self.loaded, "machine": {"gpu": {"used_mib": used}}}
+            state = "starting" if self.starting_ticks else "ready"
+            self.starting_ticks = max(0, self.starting_ticks - 1)
+            return {"loaded": self.loaded, "machine": {"gpu": {"used_mib": used}}, "startup": {"state": state}}
         return {}
 
     # --- process
@@ -202,3 +205,19 @@ def test_started_basalt_does_not_inherit_console(tmp_path):
     assert seen["stdin"] == subprocess.DEVNULL
     assert seen["stdout"].name.endswith("basalt.log")
     seen["stdout"].close()
+
+
+def test_start_waits_for_startup_ready_before_load():
+    fake = FakeBasalt(up=True, loaded=False)
+    fake.starting_ticks = 3
+    original = fake.http
+
+    def http(method, url, body, timeout):
+        if url.endswith("/load"):
+            assert fake.starting_ticks == 0, "POST /load sent while Basalt was still starting (503)"
+        return original(method, url, body, timeout)
+
+    manager = make_manager(fake)
+    manager.http = http
+    manager.start()
+    assert fake.loaded
