@@ -1,6 +1,7 @@
 """insta-agent command line.
 
     python main.py check              # is Basalt reachable? chat + native tool call smoke test
+    python main.py gpu-check          # measure one GPU phase switch (release + acquire)
     python main.py run --dry-run      # (M4) full pipeline without publishing
     python main.py run [--auto]       # (M5) full pipeline with publishing
 """
@@ -12,6 +13,7 @@ import sys
 
 from harness.agent import Agent, AgentConfig
 from harness.config import load_config, load_dotenv_file
+from harness.gpu import BasaltManager
 from harness.llm import LLMClient
 from harness.tools import ToolRegistry
 
@@ -44,12 +46,25 @@ def check(config: dict) -> int:
     return 0 if result.stats.tool_calls >= 1 and result.finished else 1
 
 
+def gpu_check(config: dict, cycles: int) -> int:
+    """Measure GPU phase switching on the real machine: start, then release + acquire `cycles` times."""
+    manager = BasaltManager.from_config(config["gpu"], model=config["llm"]["model"])
+    print(f"start:   {manager.start():.1f}s (switch_mode={manager.switch_mode})")
+    for cycle in range(1, cycles + 1):
+        released = manager.release_gpu()
+        acquired = manager.acquire_gpu()
+        print(f"cycle {cycle}: release {released:.1f}s, acquire {acquired:.1f}s, total {released + acquired:.1f}s")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch to a command."""
     parser = argparse.ArgumentParser(prog="insta-agent")
     parser.add_argument("--config", default="config.toml", help="path to config.toml")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="smoke test the LLM server (Basalt must be running)")
+    gpu = sub.add_parser("gpu-check", help="measure GPU phase switching with the real Basalt")
+    gpu.add_argument("--cycles", type=int, default=2)
     run = sub.add_parser("run", help="create (and publish) one post")
     run.add_argument("--dry-run", action="store_true", help="do everything except publishing")
     run.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
@@ -60,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "check":
         return check(config)
+    if args.command == "gpu-check":
+        return gpu_check(config, args.cycles)
     print("The 'run' command arrives with milestone M4 (pipeline).", file=sys.stderr)
     return 2
 

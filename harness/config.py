@@ -28,6 +28,14 @@ DEFAULTS: dict[str, Any] = {
         "max_steps": 8,
         "auto_approve": False,
     },
+    "gpu": {
+        "server_url": "http://127.0.0.1:8080",
+        "command": [],
+        "cwd": "",
+        "switch_mode": "unload",
+        "start_timeout_seconds": 180,
+        "stop_timeout_seconds": 30,
+    },
     "paths": {
         "output_dir": "output",
     },
