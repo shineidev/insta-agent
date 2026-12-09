@@ -17,7 +17,7 @@ DEFAULTS: dict[str, Any] = {
         "base_url": "http://127.0.0.1:8080/v1",
         "api_key": "basalt",
         "model": "Qwen4-35B-A3B",
-        "fallback_model": "gemma-4",
+        "fallback_model": "Gemma-4-26B-A4B",
         "temperature": 0.8,
         "max_tokens": 2048,
         "timeout_seconds": 120,

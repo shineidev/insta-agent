@@ -54,7 +54,7 @@ Everything runs **locally** on one Windows PC ("Giad"). No cloud LLM, no cloud i
 - Server speaks the **OpenAI and Anthropic APIs**, listens on `127.0.0.1`; README example config uses port `8080`.
 - Supports Qwen4-35B-A3B (pack on Hugging Face: `jesdga/Qwen4-35B-A3B-Basalt`) and Gemma 4.
 - Qwen4 in Basalt supports **native tool calling** and **image input** (see `--vision` flag in `docs/models/qwen4-35b-a3b.md`).
-- Docs explicitly cover 16 GB cards; **12 GB is not documented → must be verified in M0.**
+- Docs explicitly cover 16 GB cards; **12 GB verified in M0 (2026-12-09): Qwen4 works** – 36 s model load, ~82 tok/s, 10.8 GiB peak VRAM, vision needs `"vision": "dynamic"`. Details: `docs/SETUP_BASALT.md`.
 - Prebuilt Windows archives exist on the releases page; building needs VS 2022, CMake, Ninja, Python 3.12+.
 
 **Instagram Platform**
@@ -188,8 +188,8 @@ Order matters. Deadline for M0–M5: ~2026-12-16. M6–M7 are nice-to-have.
 ---
 
 ## 6. Open risks
-- Qwen4-35B-A3B on 12 GB VRAM is undocumented (M0 decides). Fallback: Gemma 4 on Basalt.
-- Basalt cold start time may be long → affects phase switching; measure in M0/M2.
+- ~~Qwen4-35B-A3B on 12 GB VRAM is undocumented~~ → verified in M0. New risk: system RAM is the bottleneck (experts spill to SSD when < ~20 GB RAM free).
+- Basalt cold start: 36 s model load (Qwen4), 25 s (Gemma 4). `POST /unload` + `POST /load` on a running server may replace a full restart – measure in M2.
 - Z-Image Turbo Windows/diffusers support and exact model id must be confirmed in M3.
 - Meta app setup and token handling are manual steps for Tobias; the token expires and must be refreshed.
 
@@ -197,3 +197,23 @@ Order matters. Deadline for M0–M5: ~2026-12-16. M6–M7 are nice-to-have.
 A rough concept prototype (`insta-agent.zip`, text-on-image posts, single-phase loop) exists from
 the planning chat. Its `harness/` code (tool registry from docstrings, native + JSON tool modes,
 approval gate, JSONL trace, run stats) may be reused as a starting point for M1.
+
+---
+
+## 8. Progress log
+
+| Date | Milestone | Result |
+|---|---|---|
+| 2026-12-09 | Repo | Private repo `shineidev/insta-agent` created by Tobias; issues #1–#8 = M0–M7. |
+| 2026-12-09 | M1 (#2) | Skeleton + harness core merged (PR #9): `harness/llm.py`, `tools.py`, `agent.py`, `trace.py`, `config.py`, `main.py check`, 26 offline tests. Based on the prototype harness. M0 and M1 ran in parallel (approved by Tobias). |
+| 2026-12-09 | M0 (#1) | Basalt v0.7.2 on Giad: Qwen4-35B-A3B and Gemma 4 both pass chat, tool call, vision on 12 GB. Report: `docs/SETUP_BASALT.md`. |
+
+### Open design question (decide before M4)
+Tobias proposed multiple agent roles. Proposal: **Planner** (topic brainstorming, history check) →
+**Designer** (image prompt, then rates the image via vision = critic step) → **Publisher** (caption + hashtags,
+calls `publish_post` behind the approval gate; Graph API logic stays deterministic code). All roles run
+sequentially on the same loaded Qwen4, each as its own `Agent` instance. Not yet confirmed.
+
+### Next
+- Tobias: add `"vision": "dynamic"` to the Qwen4 entry in `C:\AI\basalt-main\basalt_config.json`.
+- M2 (#3): `harness/gpu.py` – compare full restart vs. `/unload` + `/load`.
