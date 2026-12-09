@@ -27,7 +27,10 @@ hyperrealistic AI photos.
 
 Turn the given idea into ONE image prompt for a text-to-image model and save it with save_image_prompt.
 A good prompt (60-120 words, English, one paragraph) describes:
-- the main subject and its absurd action, clearly in focus
+- the main subject and its absurd action, clearly in focus. The joke must be VISIBLE, not implied:
+  an animal in a human role wears the outfit, holds the props and has the pose of that role
+  (e.g. "a pigeon wearing a tailored navy suit and tie, standing at the head of the table,
+  one wing pointing at a sales chart"). Image models ignore abstract words like "CEO" or "boss".
 - setting and props that sell the "serious" situation
 - photographic style: e.g. "editorial photo, 35mm, natural light, shallow depth of field, ultra detailed"
 - composition for a 4:5 portrait image, subject centered, nothing important at the edges
