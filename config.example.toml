@@ -15,5 +15,15 @@ mode = "native"          # "native" tool calls or "json" fallback mode
 max_steps = 8
 auto_approve = false     # true only for unattended runs (--auto)
 
+[gpu]
+server_url = "http://127.0.0.1:8080"     # Basalt root URL (without /v1)
+# How to start Basalt if it is not running. Empty = expect it to be running already.
+command = ["C:/AI/basalt-main/start-basalt.bat"]
+cwd = "C:/AI/basalt-main"
+switch_mode = "unload"     # "unload" (POST /unload + /load) or "restart" (stop + start process)
+start_timeout_seconds = 180
+stop_timeout_seconds = 30
+free_vram_mib = 2500       # after unload, wait until the whole GPU uses less than this
+
 [paths]
 output_dir = "output"

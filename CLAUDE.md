@@ -8,8 +8,9 @@ diffusers (images), phase switching on one 12 GB GPU, critic loop, publishing vi
 
 ## Working rules
 - **Git:** work only on feature branches (`feat/...`, `spike/...`, `docs/...`), one branch + PR per
-  milestone/issue on GitHub. **Never commit or push to `main`**, never merge PRs, never create
-  releases or tags – Tobias does that explicitly.
+  milestone/issue on GitHub. **Never commit or push to `main`**, never create releases or tags.
+- **Merging:** Claude may merge a PR (squash) only after asking Tobias specifically about *that* PR
+  and getting a yes. A general OK does not count; ask again for every PR. (Decided 2026-12-09.)
 - **Milestones:** follow the order in `HANDOFF.md` section 5. Finish one milestone (code + tests + docs)
   before starting the next. Reference the issue number in commits and PRs.
 - **Decisions:** do not change decisions from `HANDOFF.md` section 2. If one turns out to be impossible,

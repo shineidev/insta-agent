@@ -14,7 +14,8 @@ working rules.
 |---|---|
 | M0 Basalt on 12 GB | done – see [`docs/SETUP_BASALT.md`](docs/SETUP_BASALT.md) |
 | M1 Skeleton + harness core | done (#9) |
-| M2–M7 | open |
+| M2 GPU phase switching | done – unload/load, ~33 s per switch |
+| M3–M7 | open |
 
 ## Setup (Windows, PowerShell)
 
@@ -30,6 +31,7 @@ Copy-Item .env.example .env                 # Instagram token, needed from M5 on
 ```powershell
 pytest                    # offline tests, no GPU or server needed
 python main.py check      # smoke test against a running Basalt server (models, chat, tool call)
+python main.py gpu-check  # measure GPU phase switching (unload/load or restart)
 ```
 
 `python main.py run [--dry-run] [--auto]` arrives with M4/M5.
@@ -41,6 +43,7 @@ python main.py check      # smoke test against a running Basalt server (models, 
 | `harness/llm.py` | Model: OpenAI-compatible client, retries, `<think>` stripping, usage stats (tokens/s) |
 | `harness/tools.py` | Tools: Python function + docstring → JSON schema, validated and safe execution |
 | `harness/agent.py` | Loop + guardrails: native tool calls or JSON fallback, `max_steps`, approval gate, `stop_tools` |
+| `harness/gpu.py` | GPU phase switching: start/stop Basalt, `/unload` + `/load`, health checks, timeouts |
 | `harness/trace.py` | Observability: JSONL trace of every model call and tool call |
 | `harness/config.py` | Config: `config.toml` over defaults, secrets only from environment / `.env` |
 

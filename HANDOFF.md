@@ -206,7 +206,9 @@ approval gate, JSONL trace, run stats) may be reused as a starting point for M1.
 |---|---|---|
 | 2026-12-09 | Repo | Private repo `shineidev/insta-agent` created by Tobias; issues #1–#8 = M0–M7. |
 | 2026-12-09 | M1 (#2) | Skeleton + harness core merged (PR #9): `harness/llm.py`, `tools.py`, `agent.py`, `trace.py`, `config.py`, `main.py check`, 26 offline tests. Based on the prototype harness. M0 and M1 ran in parallel (approved by Tobias). |
-| 2026-12-09 | M0 (#1) | Basalt v0.7.2 on Giad: Qwen4-35B-A3B and Gemma 4 both pass chat, tool call, vision on 12 GB. Report: `docs/SETUP_BASALT.md`. |
+| 2026-12-09 | M0 (#1) | Basalt v0.7.2 on Giad: Qwen4-35B-A3B and Gemma 4 both pass chat, tool call, vision on 12 GB. Report: `docs/SETUP_BASALT.md`. Merged as PR #10. |
+| 2026-12-09 | M2 (#3) | `harness/gpu.py`: unload/load phase switching, ~33 s per switch, ~10.7 GB VRAM free for images (measured on Giad). `main.py gpu-check`. |
+| 2026-12-09 | Rules | Merge rule: Claude merges only after asking Tobias about that specific PR (see `CLAUDE.md`). |
 
 ### Open design question (decide before M4)
 Tobias proposed multiple agent roles. Proposal: **Planner** (topic brainstorming, history check) →
@@ -216,4 +218,4 @@ sequentially on the same loaded Qwen4, each as its own `Agent` instance. Not yet
 
 ### Next
 - Tobias: add `"vision": "dynamic"` to the Qwen4 entry in `C:\AI\basalt-main\basalt_config.json`.
-- M2 (#3): `harness/gpu.py` – compare full restart vs. `/unload` + `/load`.
+- M3 (#4): `imagegen.py` (Z-Image Turbo, load → generate → unload) + `postprocess.py`. Budget: ~10.7 GB VRAM.
