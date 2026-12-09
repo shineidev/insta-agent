@@ -1,0 +1,12 @@
+name: insta-agent
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - openai>=1.40
+      - pytest>=8
+      # Added in later milestones:
+      # M3: torch (CUDA 12.8 build for sm_120), diffusers, transformers, accelerate, pillow
+      # M5: requests
