@@ -15,7 +15,8 @@ working rules.
 | M0 Basalt on 12 GB | done – see [`docs/SETUP_BASALT.md`](docs/SETUP_BASALT.md) |
 | M1 Skeleton + harness core | done (#9) |
 | M2 GPU phase switching | done – unload/load, ~33 s per switch |
-| M3–M7 | open |
+| M3 Image generation | done – Z-Image Turbo 4-bit, 16 s/image, see [`docs/SETUP_IMAGEGEN.md`](docs/SETUP_IMAGEGEN.md) |
+| M4–M7 | open |
 
 ## Setup (Windows, PowerShell)
 
@@ -32,6 +33,7 @@ Copy-Item .env.example .env                 # Instagram token, needed from M5 on
 pytest                    # offline tests, no GPU or server needed
 python main.py check      # smoke test against a running Basalt server (models, chat, tool call)
 python main.py gpu-check  # measure GPU phase switching (unload/load or restart)
+python main.py image-check  # release GPU, render + watermark one test image, reload the LLM
 ```
 
 `python main.py run [--dry-run] [--auto]` arrives with M4/M5.
