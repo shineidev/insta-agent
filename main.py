@@ -4,7 +4,8 @@
     python main.py gpu-check          # measure one GPU phase switch (release + acquire)
     python main.py image-check "..."  # release GPU, render one image, watermark it, bring the LLM back
     python main.py run --dry-run      # full pipeline without publishing
-    python main.py run [--auto]       # (M5) full pipeline with publishing
+    python main.py run [--auto]       # full pipeline with publishing (approval prompt unless --auto)
+    python main.py ig-check           # Instagram token + publishing quota
 """
 
 from __future__ import annotations
@@ -12,12 +13,16 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, Callable
 
 from harness.agent import Agent, AgentConfig
-from harness.config import load_config, load_dotenv_file
+from harness.config import load_config, load_dotenv_file, require_env
 from harness.gpu import BasaltManager
 from harness.llm import LLMClient
 from harness.tools import ToolRegistry
+
+if TYPE_CHECKING:
+    from insta_bot.instagram import InstagramClient
 
 
 def check(config: dict) -> int:
@@ -75,14 +80,47 @@ def image_check(config: dict, prompt: str, seed: int) -> int:
     return 0
 
 
+def make_instagram_client(config: dict) -> "InstagramClient":
+    """Graph API client; the token is read only from the environment (.env)."""
+    from insta_bot.instagram import InstagramClient
+
+    return InstagramClient(
+        user_id=require_env("IG_USER_ID"),
+        access_token=require_env("IG_ACCESS_TOKEN"),
+        api_version=config["instagram"]["api_version"],
+    )
+
+
+def make_publisher(config: dict) -> Callable[[Path, str], str]:
+    """publish_fn for the pipeline: tunnel up -> Graph API publish -> tunnel down."""
+    from insta_bot.tunnel import publish_via_tunnel
+
+    client = make_instagram_client(config)
+    cloudflared = config["instagram"]["cloudflared"]
+
+    def publish(image_path: Path, caption: str) -> str:
+        return publish_via_tunnel(lambda url: client.publish_image(url, caption), image_path, cloudflared=cloudflared)
+
+    return publish
+
+
+def ig_check(config: dict, refresh: bool) -> int:
+    """Check the Instagram token: account info and publishing quota; optionally refresh the token."""
+    client = make_instagram_client(config)
+    me = client.account_info()
+    print(f"account: @{me.get('username')} ({me.get('account_type')}), id {me.get('user_id')}")
+    print(f"quota:   {client.publishing_quota()}")
+    if refresh:
+        answer = client.refresh_token()
+        print(f"new token valid for {int(answer.get('expires_in', 0)) // 86400} days - put it into .env:")
+        print(answer.get("access_token"))
+    return 0
+
+
 def run(config: dict, dry_run: bool, auto: bool) -> int:
     """Create one post: plan -> generate -> critic -> publish -> report."""
     from insta_bot.imagegen import ImageGenConfig, generate_image
-    from insta_bot.pipeline import Pipeline, PipelineConfig
-
-    if not dry_run:
-        print("Real publishing arrives with milestone M5. Use --dry-run for now.", file=sys.stderr)
-        return 2
+    from insta_bot.pipeline import Pipeline, PipelineConfig, dry_run_publish
 
     image_config = ImageGenConfig.from_dict(config["imagegen"])
     pipeline_cfg = config["pipeline"]
@@ -99,6 +137,7 @@ def run(config: dict, dry_run: bool, auto: bool) -> int:
         llm=LLMClient.from_config(config["llm"]),
         gpu=BasaltManager.from_config(config["gpu"], model=config["llm"]["model"]),
         render=lambda prompt, path, seed: generate_image(prompt, path, image_config, seed),
+        publish_fn=dry_run_publish if dry_run else make_publisher(config),
     )
     record = pipeline.run()
     return 0 if record.status in ("published", "dry_run") else 1
@@ -115,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     image = sub.add_parser("image-check", help="generate one test image with phase switching")
     image.add_argument("prompt", nargs="?", default="hyperrealistic photo of a pigeon as CEO in a board meeting")
     image.add_argument("--seed", type=int, default=42)
+    ig = sub.add_parser("ig-check", help="check the Instagram token and publishing quota")
+    ig.add_argument("--refresh-token", action="store_true", help="extend the long-lived token by 60 days")
     run_parser = sub.add_parser("run", help="create (and publish) one post")
     run_parser.add_argument("--dry-run", action="store_true", help="do everything except publishing")
     run_parser.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
@@ -129,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         return gpu_check(config, args.cycles)
     if args.command == "image-check":
         return image_check(config, args.prompt, args.seed)
+    if args.command == "ig-check":
+        return ig_check(config, args.refresh_token)
     return run(config, args.dry_run, args.auto)
 
 

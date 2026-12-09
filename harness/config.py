@@ -49,6 +49,10 @@ DEFAULTS: dict[str, Any] = {
         "min_score": 7,
         "max_retries": 2,
     },
+    "instagram": {
+        "api_version": "v26.0",
+        "cloudflared": "cloudflared",
+    },
     "paths": {
         "output_dir": "output",
     },

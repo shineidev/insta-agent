@@ -1,5 +1,11 @@
+import pytest
+
 from main import main
 
 
-def test_real_publishing_not_available_before_m5():
-    assert main(["--config", "does-not-exist.toml", "run"]) == 2
+def test_real_run_requires_instagram_token(monkeypatch):
+    monkeypatch.delenv("IG_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("IG_USER_ID", raising=False)
+    monkeypatch.chdir("/")  # no .env file here
+    with pytest.raises(RuntimeError, match="IG_USER_ID|IG_ACCESS_TOKEN"):
+        main(["--config", "does-not-exist.toml", "run"])
