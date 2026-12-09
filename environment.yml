@@ -8,9 +8,10 @@ dependencies:
       - openai>=1.40
       - pytest>=8
       - pillow>=11
-      # Image generation (M3). torch must be a CUDA 12.8+ build for the RTX 5070 (sm_120):
+      # Image generation (M3). torch must be a CUDA 12.8+ build for the RTX 5070 (sm_120).
+      # Pinned: with an unpinned version pip prefers the newer CPU-only wheel from PyPI.
       - --extra-index-url https://download.pytorch.org/whl/cu128
-      - torch>=2.7
+      - torch==2.11.*
       - diffusers>=0.36
       - transformers>=4.51
       - accelerate>=1.6
