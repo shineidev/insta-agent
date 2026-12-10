@@ -101,7 +101,7 @@ def publisher_tools(state: RunState, publish_fn: PublishFn) -> ToolRegistry:
         """Save the post draft. The AI disclosure is added automatically. Returns the draft id.
 
         Args:
-            caption: 1-3 English sentences without hashtags
+            caption: punchline + deadpan over-explanation of the joke, English, no hashtags
             hashtags: 3-8 hashtags, e.g. ["#absurd", "#pigeon"]
         """
         if state.final_image is None:
