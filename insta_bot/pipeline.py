@@ -58,7 +58,8 @@ class PipelineConfig:
     auto: bool = False
     seed: int | None = None
     brief: str = ""
-    caption_style: str = "simple"  # "simple" | "professor" | "random" (see prompts.CAPTION_STYLES)  # optional direction from the owner for this run, e.g. "a pun / double meaning"
+    caption_style: str = "simple"
+    unload_after: bool = False  # free the GPU after the run (scheduled runs, Basalt keeps running)  # "simple" | "professor" | "random" (see prompts.CAPTION_STYLES)  # optional direction from the owner for this run, e.g. "a pun / double meaning"
 
 
 def pick_caption_style(setting: str, rng: random.Random | None = None) -> str:
@@ -166,7 +167,19 @@ class Pipeline:
         self._append_run_log(record)
         tracer.log("run_end", **asdict(record))
         self._print_report(record)
+        if self.config.unload_after:
+            self._unload_model(tracer)
         return record
+
+    def _unload_model(self, tracer: Tracer) -> None:
+        """Unload the LLM so the GPU is free again; a failure here must not change the run result."""
+        try:
+            self.gpu.unload()
+            self.log("      model unloaded (GPU free)")
+            tracer.log("unload_after", ok=True)
+        except Exception as error:  # noqa: BLE001 - best effort, the post is already done
+            self.log(f"      could not unload the model: {error}")
+            tracer.log("unload_after", ok=False, error=str(error))
 
     # -------------------------------------------------------------- phases
     def _agent(self, system_prompt: str, registry: Any, stop_tool: str, tracer: Tracer, auto: bool) -> Agent:

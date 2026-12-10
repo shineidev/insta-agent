@@ -41,6 +41,9 @@ class FakeGpu:
     def restart_seconds(self):
         return 32.0
 
+    def unload(self):
+        self.events.append("unload")
+
 
 def make_pipeline(tmp_path, script, **config):
     fake_llm = FakeOpenAI(script)
@@ -175,3 +178,20 @@ def test_professor_style_allows_longer_captions(tmp_path):
     text = "word " * 120  # 600 characters: too long for "simple", fine for "professor"
     assert not publisher_tools(state, lambda i, c: "id", "simple").execute("save_draft", {"caption": text, "hashtags": ["#a", "#b", "#c"]}).ok
     assert publisher_tools(state, lambda i, c: "id", "professor").execute("save_draft", {"caption": text, "hashtags": ["#a", "#b", "#c"]}).ok
+
+
+def test_unload_after_frees_the_gpu(tmp_path):
+    script = planning_script() + [
+        reply('{"score": 8, "reasons": "great", "improved_prompt": "same"}'),
+        call("save_draft", CAPTION_ARGS),
+        call("publish_post", {}),
+    ]
+    pipeline, _, gpu, _ = make_pipeline(tmp_path, script, unload_after=True)
+    assert pipeline.run().status == "dry_run"
+    assert gpu.events[-1] == "unload"
+
+
+def test_no_unload_by_default(tmp_path):
+    pipeline, _, gpu, _ = make_pipeline(tmp_path, [reply("I refuse to call tools.")])
+    pipeline.run()
+    assert "unload" not in gpu.events
