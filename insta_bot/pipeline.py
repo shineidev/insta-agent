@@ -56,6 +56,15 @@ class PipelineConfig:
     dry_run: bool = True
     auto: bool = False
     seed: int | None = None
+    brief: str = ""  # optional direction from the owner for this run, e.g. "a pun / double meaning"
+
+
+def planner_task(brief: str = "") -> str:
+    """Task text for the Planner; an optional owner brief steers the idea (the rules still apply)."""
+    task = "Plan today's post."
+    if brief.strip():
+        task += f"\nDirection from the account owner for this post: {brief.strip()}"
+    return task
 
 
 @dataclass
@@ -163,7 +172,7 @@ class Pipeline:
         """Phase 1: Planner picks the idea, Designer writes the image prompt."""
         self.log("[1/5] PLAN - planner")
         planner = self._agent(prompts.PLANNER, planner_tools(state, self.history), "save_idea", tracer, auto=True)
-        record.add_agent(planner.run("Plan today's post."))
+        record.add_agent(planner.run(planner_task(self.config.brief)))
         if not state.topic:
             raise RuntimeError("planner did not save an idea")
 
@@ -188,7 +197,7 @@ class Pipeline:
             # The LLM must not be called inside this block: Basalt would load the model again.
             with self.gpu.gpu_released():
                 result = self.render(prompt, raw_path, base_seed + attempt)
-            record.imagegen_seconds += round(float(getattr(result, "seconds", 0.0)), 2)
+            record.imagegen_seconds = round(record.imagegen_seconds + float(getattr(result, "seconds", 0.0)), 2)  # avoid float noise in runs.csv
             tracer.log("image", attempt=attempt, prompt=prompt, path=str(raw_path))
 
             self.log("[3/5] CRITIC")

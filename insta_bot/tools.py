@@ -34,6 +34,9 @@ class RunState:
     critic_scores: list[int] = field(default_factory=list)
 
 
+# Caption text written by the model, before hashtags + disclosure are added.
+MAX_CAPTION_TEXT_CHARS = 800
+
 PublishFn = Callable[[Path, str], str]  # (image_path, caption) -> media id
 
 
@@ -101,11 +104,17 @@ def publisher_tools(state: RunState, publish_fn: PublishFn) -> ToolRegistry:
         """Save the post draft. The AI disclosure is added automatically. Returns the draft id.
 
         Args:
-            caption: 1-3 English sentences without hashtags
+            caption: punchline + deadpan over-explanation of the joke, English, no hashtags
             hashtags: 3-8 hashtags, e.g. ["#absurd", "#pigeon"]
         """
         if state.final_image is None:
             raise RuntimeError("no approved image yet")
+        # Hard limit in code: long explanations are not read to the end (Tobias, 2026-12-10).
+        if len(caption) > MAX_CAPTION_TEXT_CHARS:
+            raise ValueError(
+                f"caption too long: {len(caption)} > {MAX_CAPTION_TEXT_CHARS} characters. "
+                "Shorten the explanation, keep only the funniest details."
+            )
         full_caption = build_caption(caption, hashtags)  # raises CaptionError -> model sees why
         state.caption = full_caption
         state.draft_id = f"{state.run_id}"

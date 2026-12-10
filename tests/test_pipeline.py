@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from PIL import Image
 
 from harness.llm import LLMClient
-from insta_bot.pipeline import Pipeline, PipelineConfig
+from insta_bot.pipeline import planner_task, Pipeline, PipelineConfig
 from tests.fakes import FakeOpenAI, call, reply
 
 GOOD_PROMPT = " ".join(["editorial photo of a pigeon in a suit chairing a board meeting"] * 3)
@@ -125,3 +125,30 @@ def test_real_publish_needs_approval(tmp_path):
     record = pipeline.run()
     assert published == []  # approve() returned False
     assert record.status == "declined"
+
+
+def test_brief_reaches_the_planner(tmp_path):
+    script = planning_script() + [
+        reply('{"score": 8, "reasons": "great", "improved_prompt": "same"}'),
+        call("save_draft", CAPTION_ARGS),
+        call("publish_post", {}),
+    ]
+    pipeline, fake_llm, *_ = make_pipeline(tmp_path, script, brief="a pun with a double meaning")
+    assert pipeline.run().status == "dry_run"
+    planner_task_message = fake_llm.requests[0]["messages"][1]["content"]
+    assert "a pun with a double meaning" in planner_task_message
+
+
+def test_planner_task_without_brief():
+    assert planner_task("") == "Plan today's post."
+
+
+def test_save_draft_rejects_too_long_caption(tmp_path):
+    from insta_bot.tools import MAX_CAPTION_TEXT_CHARS, RunState, publisher_tools
+
+    state = RunState(run_id="r1", output_dir=tmp_path, final_image=tmp_path / "img.jpg")
+    registry = publisher_tools(state, lambda image, caption: "id")
+    too_long = registry.execute("save_draft", {"caption": "x " * MAX_CAPTION_TEXT_CHARS, "hashtags": ["#a", "#b", "#c"]})
+    assert not too_long.ok and "too long" in too_long.output
+    ok = registry.execute("save_draft", {"caption": "Short and dry.", "hashtags": ["#a", "#b", "#c"]})
+    assert ok.ok and state.caption.startswith("Short and dry.")
