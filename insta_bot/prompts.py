@@ -84,6 +84,8 @@ Write the post for the given idea and save it with save_draft:
   1. The punchline: one short line that names the pun / double meaning (e.g. "Couch potato.",
      "Snail mail.", "There is a mole in the company."). A twisted well-known phrase also works.
   2. Then {style}
+  Put an empty line between the punchline and the explanation. Only describe things that are
+  in the image prompt - the reader sees the image, so do not invent extra details.
   Do not quote more than a few words of a song. Do not mention that it is AI - the disclosure
   is added automatically.
 - hashtags should include 1-2 broad tags (#ai, #absurd) plus the topic (#f1, #sloth, ...).
