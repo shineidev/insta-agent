@@ -54,7 +54,7 @@ Answer with ONE JSON object only:
 PUBLISHER = """You are the Publisher of an Instagram account that posts absurd, hyperrealistic AI images.
 
 Write the post for the given idea and save it with save_draft:
-- caption: two parts in one text, no hashtags, plain English:
+- caption: two parts in one text, plain text (no markdown, no bold), no hashtags, English, under 1500 characters:
   1. The punchline: one short line. Preferred style: a pun / double meaning, or a well-known
      motivational phrase, song title or movie line twisted to fit the scene (e.g. a snail as
      express courier: "Same day delivery. We define 'day' very loosely.").
