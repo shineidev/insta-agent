@@ -4,27 +4,20 @@ The Windows Task Scheduler starts one unattended run per day:
 `scripts\run_daily.ps1` → `python main.py run --auto --unload-after` → post to `[publish].targets`
 (currently Discord) → unload the LLM so the GPU is free again. Basalt is started if needed and keeps running.
 
-## Turn it on / off (the simple way)
+## Turn it on / off
 
-`install` puts three shortcuts on the desktop: **insta-agent ON**, **insta-agent OFF**, **insta-agent status**.
-They run these files in `C:\AI\insta-agent\scripts\` (double-click works there too):
-
-| File | Effect |
-|---|---|
-| `scheduler-on.cmd` | daily run **on** |
-| `scheduler-off.cmd` | daily run **off** (task stays installed, nothing runs) |
-| `scheduler-status.cmd` | on/off, next run, last run + result |
-
-Same in PowerShell:
+One console command, in `C:\AI\insta-agent` with the venv active:
 ```powershell
-cd C:\AI\insta-agent
-.\scripts\scheduler.ps1 install            # once: register "insta-agent-daily" at 18:00 and turn it on
-.\scripts\scheduler.ps1 off
-.\scripts\scheduler.ps1 on
-.\scripts\scheduler.ps1 status
-.\scripts\scheduler.ps1 install -Time 19:30   # change the time
-.\scripts\scheduler.ps1 remove             # delete the task
+python main.py schedule install            # once: register "insta-agent-daily" at 18:00 and turn it on
+python main.py schedule off                # daily run off (task stays installed, nothing runs)
+python main.py schedule on                 # daily run on
+python main.py schedule                    # status: on/off, next run, last run + result
+python main.py schedule install --time 19:30   # change the time
+python main.py schedule remove             # delete the task
 ```
+It calls `scripts\scheduler.ps1`, which can also be run directly (`.\scripts\scheduler.ps1 off`, `-Time 19:30`).
+There are no desktop shortcuts any more (removed 2026-12-10); `install` and `remove` delete old ones.
+
 The task also shows up in **Task Scheduler** (`taskschd.msc`) → Task Scheduler Library → `insta-agent-daily`
 (right-click → Disable/Enable/Run works there too).
 

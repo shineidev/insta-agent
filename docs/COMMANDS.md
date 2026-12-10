@@ -19,16 +19,17 @@ python main.py run --auto --unload-after        # like the scheduler: post, then
 Basalt is started automatically if it is not running. One run takes ~3-8 minutes.
 
 ## 3. Daily run at 18:00 (scheduler)
-Desktop shortcuts: **insta-agent ON**, **insta-agent OFF**, **insta-agent status**. Or:
+One console command (project folder, venv active):
 ```powershell
-.\scripts\scheduler.ps1 status
-.\scripts\scheduler.ps1 on
-.\scripts\scheduler.ps1 off
-.\scripts\scheduler.ps1 install                 # (re)install at 18:00 + desktop shortcuts
-.\scripts\scheduler.ps1 install -Time 19:30     # other time
-.\scripts\scheduler.ps1 remove                  # delete task + shortcuts
+python main.py schedule                         # status: ON/OFF, next run, last run + result
+python main.py schedule on                      # daily run on
+python main.py schedule off                     # daily run off (task stays installed, nothing runs)
+python main.py schedule install                 # (re)install at 18:00 and turn it on
+python main.py schedule install --time 19:30    # other time
+python main.py schedule remove                  # delete the task
 .\scripts\run_daily.ps1 -DryRun                 # test the scheduled script without posting
 ```
+`schedule` calls `scripts\scheduler.ps1` (same actions, `-Time` instead of `--time`), which also works directly.
 The PC must be on (not asleep) and you logged in at 18:00. Details: `docs/SCHEDULER.md`.
 
 **Important:** the scheduler runs whatever code is checked out in `C:\AI\insta-agent`. Stay on `main`
@@ -108,5 +109,5 @@ Setup steps: `docs/SETUP_INSTAGRAM.md`. Test once manually before adding `"insta
 | status `rejected` | critic said < 7 three times – nothing posted, just run again |
 | status `declined` | you answered "n" at the approval prompt |
 | Discord error 401/404 | webhook URL in `.env` wrong or webhook deleted |
-| scheduler did not run | PC off/asleep or not logged in at 18:00; `scheduler.ps1 status` → last result |
-| `.ps1 cannot be loaded` (execution policy) | `powershell -ExecutionPolicy Bypass -File .\scripts\scheduler.ps1 status` |
+| scheduler did not run | PC off/asleep or not logged in at 18:00; `python main.py schedule` → last result |
+| `.ps1 cannot be loaded` (execution policy) | use `python main.py schedule` (it passes `-ExecutionPolicy Bypass`) |
