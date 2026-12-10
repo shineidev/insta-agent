@@ -63,7 +63,9 @@ function Show-Status {
     Write-Host "Scheduler: $state"
     Write-Host "  time:        daily at $($task.Triggers[0].StartBoundary.Substring(11, 5))"
     Write-Host "  next run:    $(if ($state -eq 'ON') { $info.NextRunTime } else { '-' })"
-    Write-Host "  last run:    $($info.LastRunTime)"
+    # A task that never ran reports 1999-11-30 as its last run time.
+    $lastRun = if ($info.LastRunTime.Year -lt 2000) { "never" } else { $info.LastRunTime }
+    Write-Host "  last run:    $lastRun"
     Write-Host "  last result: $($info.LastTaskResult)  (0 = ok, 1 = run failed/rejected, see output\logs\daily-*.log)"
 }
 
