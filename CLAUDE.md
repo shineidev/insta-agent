@@ -17,8 +17,8 @@ diffusers (images), phase switching on one 12 GB GPU, critic loop, publishing vi
   stop and ask Tobias with concrete options.
 - **No frameworks** for the agent loop (no LangChain, LangGraph, smolagents, CrewAI, …). The harness
   is the learning goal – keep it small and readable.
-- **Local only:** no cloud LLM or image APIs. The only external service is the Instagram Graph API
-  (+ cloudflared tunnel for media hosting).
+- **Local only:** no cloud LLM or image APIs. The only external services are the Instagram Graph API
+  (+ cloudflared tunnel for media hosting) and a Discord webhook for draft review (added 2026-12-10).
 
 ## Code style
 - Python 3.12, type hints, small functions, docstrings on public functions.

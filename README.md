@@ -37,7 +37,7 @@ python main.py gpu-check  # measure GPU phase switching (unload/load or restart)
 python main.py image-check  # release GPU, render + watermark one test image, reload the LLM
 python main.py run --dry-run  # full pipeline, nothing is posted
 python main.py ig-check   # Instagram token + publishing quota (see docs/SETUP_INSTAGRAM.md)
-python main.py run        # create and publish one post (asks before publishing; --auto skips that)
+python main.py run        # create and publish one post to [publish].targets (Discord and/or Instagram)
 ```
 
 

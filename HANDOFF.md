@@ -43,6 +43,7 @@ Everything runs **locally** on one Windows PC ("Giad"). No cloud LLM, no cloud i
 | Evaluation | No model comparison. Every run writes a log with a rating: steps, tool errors, format errors, latency, tokens/s, critic score(s), final status. |
 | Secrets | Instagram token only in `.env` / environment variables. Never in code, config or git. |
 | Repo | GitHub. Feature branches + PRs, nothing on `main` (see `CLAUDE.md`). |
+| Draft review (added 2026-12-10) | Discord webhook as publish target (`[publish].targets`), first as stand-in for Instagram, later as review channel. URL only in `.env`. |
 
 ---
 
@@ -219,6 +220,6 @@ calls `publish_post` behind the approval gate; Graph API logic stays determinist
 sequentially on the same loaded Qwen4, each as its own `Agent` instance.
 
 ### Next
-- M5 (#6): Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
+- M5 (#6): Discord target ready (`docs/SETUP_DISCORD.md`, needs a webhook URL in `.env`). Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
   (Creator account, Meta app, token in `.env`, `winget install Cloudflare.cloudflared`).
 - M6 (#7): Task Scheduler at 18:00 with `--auto`. M7 (#8): `docs/ARCHITECTURE.md` for the presentation.

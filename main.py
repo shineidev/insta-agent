@@ -91,8 +91,8 @@ def make_instagram_client(config: dict) -> "InstagramClient":
     )
 
 
-def make_publisher(config: dict) -> Callable[[Path, str], str]:
-    """publish_fn for the pipeline: tunnel up -> Graph API publish -> tunnel down."""
+def make_instagram_publisher(config: dict) -> Callable[[Path, str], str]:
+    """Instagram: tunnel up -> Graph API publish -> tunnel down."""
     from insta_bot.tunnel import publish_via_tunnel
 
     client = make_instagram_client(config)
@@ -100,6 +100,29 @@ def make_publisher(config: dict) -> Callable[[Path, str], str]:
 
     def publish(image_path: Path, caption: str) -> str:
         return publish_via_tunnel(lambda url: client.publish_image(url, caption), image_path, cloudflared=cloudflared)
+
+    return publish
+
+
+def make_discord_publisher(config: dict) -> Callable[[Path, str], str]:
+    """Discord: post image + caption to a channel via webhook (review / staging)."""
+    from insta_bot.discord import DiscordWebhook
+
+    webhook = DiscordWebhook(require_env("DISCORD_WEBHOOK_URL"), username=config["discord"]["username"])
+    return webhook.publish
+
+
+def make_publisher(config: dict) -> Callable[[Path, str], str]:
+    """publish_fn for the pipeline: posts to every target in [publish].targets, in order."""
+    factories = {"discord": make_discord_publisher, "instagram": make_instagram_publisher}
+    targets = config["publish"]["targets"]
+    unknown = [t for t in targets if t not in factories]
+    if not targets or unknown:
+        raise ValueError(f"[publish].targets must be a non-empty subset of {list(factories)}, got {targets}")
+    publishers = [factories[target](config) for target in targets]  # fails early if a secret is missing
+
+    def publish(image_path: Path, caption: str) -> str:
+        return " ".join(publisher(image_path, caption) for publisher in publishers)
 
     return publish
 

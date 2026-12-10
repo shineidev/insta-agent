@@ -49,6 +49,12 @@ DEFAULTS: dict[str, Any] = {
         "min_score": 7,
         "max_retries": 2,
     },
+    "publish": {
+        "targets": ["discord"],
+    },
+    "discord": {
+        "username": "insta-agent",
+    },
     "instagram": {
         "api_version": "v26.0",
         "cloudflared": "cloudflared",

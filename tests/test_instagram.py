@@ -107,3 +107,36 @@ def test_tunnel_closed_on_publish_error(tmp_path):
     with pytest.raises(InstagramError):
         publish_via_tunnel(fail, image, fetch=lambda url: 200, popen=fake)
     assert fake.terminated
+
+
+def test_discord_webhook_posts_image_and_caption(tmp_path):
+    from insta_bot.discord import DiscordWebhook
+
+    image = tmp_path / "post.jpg"
+    image.write_bytes(b"\xff\xd8jpeg-bytes")
+    sent = {}
+
+    def post(url, body, content_type):
+        sent.update(url=url, body=body, content_type=content_type)
+        return {"id": "999"}
+
+    caption = "Don't stop believing.\n\nAI-generated image.\n#ai #f1 #sloth #aigenerated"
+    message_id = DiscordWebhook("https://discord.com/api/webhooks/1/abc", post=post).publish(image, caption)
+    assert message_id == "discord:999"
+    assert sent["url"].endswith("?wait=true")
+    assert sent["content_type"].startswith("multipart/form-data; boundary=")
+    assert b'name="files[0]"; filename="post.jpg"' in sent["body"]
+    assert b"jpeg-bytes" in sent["body"]
+    assert b"attachment://post.jpg" in sent["body"]
+    assert b"Don't stop believing." in sent["body"]
+    assert b'"parse": []' in sent["body"]  # no @everyone pings
+
+
+def test_discord_error_answer(tmp_path):
+    from insta_bot.discord import DiscordError, DiscordWebhook
+
+    image = tmp_path / "post.jpg"
+    image.write_bytes(b"x")
+    hook = DiscordWebhook("https://x", post=lambda url, body, ct: {"message": "Unknown Webhook"})
+    with pytest.raises(DiscordError, match="Unknown Webhook"):
+        hook.publish(image, "caption")
