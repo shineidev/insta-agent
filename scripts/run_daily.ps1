@@ -34,15 +34,21 @@ $log = Join-Path $logDir ("daily-{0}.log" -f (Get-Date -Format "yyyyMMdd-HHmmss"
 $runArgs = @("main.py", "run", "--auto", "--unload-after")
 if ($DryRun) { $runArgs += "--dry-run" }
 
-"[$(Get-Date -Format s)] insta-agent scheduled run: python $($runArgs -join ' ')" | Tee-Object -FilePath $log
+# Console + UTF-8 log (Tee-Object in Windows PowerShell 5.1 would write UTF-16).
+function Write-Log([string]$line) {
+    Write-Output $line
+    Add-Content -Path $log -Value $line -Encoding UTF8
+}
+
+Write-Log "[$(Get-Date -Format s)] insta-agent scheduled run: python $($runArgs -join ' ')"
 # Same process as a manual run; Python writes UTF-8 so emojis in captions do not break the log.
 $env:PYTHONIOENCODING = "utf-8"
 # Windows PowerShell turns stderr lines of a native program into errors; with "Stop" the
 # first warning (e.g. from diffusers) would abort the run, so relax it for this call.
 $ErrorActionPreference = "Continue"
-& $python @runArgs 2>&1 | Tee-Object -FilePath $log -Append
+& $python @runArgs 2>&1 | ForEach-Object { Write-Log "$_" }
 $exitCode = $LASTEXITCODE
-"[$(Get-Date -Format s)] finished with exit code $exitCode" | Tee-Object -FilePath $log -Append
+Write-Log "[$(Get-Date -Format s)] finished with exit code $exitCode"
 
 # Task Scheduler shows this as "Last Run Result" (0 = success).
 exit $exitCode

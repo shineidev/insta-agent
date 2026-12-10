@@ -69,7 +69,8 @@ function Show-Status {
 
 switch ($Action) {
     "install" {
-        $action = New-ScheduledTaskAction -Execute "powershell.exe" `
+        # Not $action: PowerShell variables are case-insensitive and $Action is the parameter.
+        $taskAction = New-ScheduledTaskAction -Execute "powershell.exe" `
             -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$runScript`"" `
             -WorkingDirectory (Split-Path -Parent $PSScriptRoot)
         $trigger = New-ScheduledTaskTrigger -Daily -At $Time
@@ -77,7 +78,7 @@ switch ($Action) {
         $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew `
             -ExecutionTimeLimit (New-TimeSpan -Hours 1) -AllowStartIfOnBatteries
         $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive
-        Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger `
+        Register-ScheduledTask -TaskName $TaskName -Action $taskAction -Trigger $trigger `
             -Settings $settings -Principal $principal `
             -Description "insta-agent: create and publish one post (scripts\run_daily.ps1)" -Force | Out-Null
         New-DesktopShortcuts
