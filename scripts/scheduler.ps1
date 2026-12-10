@@ -66,7 +66,9 @@ function Show-Status {
     # A task that never ran reports 1999-11-30 as its last run time.
     $lastRun = if ($info.LastRunTime.Year -lt 2000) { "never" } else { $info.LastRunTime }
     Write-Host "  last run:    $lastRun"
-    Write-Host "  last result: $($info.LastTaskResult)  (0 = ok, 1 = run failed/rejected, see output\logs\daily-*.log)"
+    # 267011 (0x41303) = SCHED_S_TASK_HAS_NOT_RUN
+    $lastResult = if ($info.LastTaskResult -eq 267011) { "-" } else { $info.LastTaskResult }
+    Write-Host "  last result: $lastResult  (0 = ok, 1 = run failed/rejected, see output\logs\daily-*.log)"
 }
 
 switch ($Action) {
