@@ -29,7 +29,10 @@ Desktop shortcuts: **insta-agent ON**, **insta-agent OFF**, **insta-agent status
 .\scripts\scheduler.ps1 remove                  # delete task + shortcuts
 .\scripts\run_daily.ps1 -DryRun                 # test the scheduled script without posting
 ```
-The PC must be on and you logged in at 18:00. Details: `docs/SCHEDULER.md`.
+The PC must be on (not asleep) and you logged in at 18:00. Details: `docs/SCHEDULER.md`.
+
+**Important:** the scheduler runs whatever code is checked out in `C:\AI\insta-agent`. Stay on `main`
+(`git checkout main`, `git pull`); if you switch to an unfinished branch, that version posts at 18:00.
 
 ## 4. Look at results
 ```powershell
@@ -90,7 +93,13 @@ python main.py ig-check --refresh-token         # extend the token by 60 days (d
 ```
 Setup steps: `docs/SETUP_INSTAGRAM.md`. Test once manually before adding `"instagram"` to the scheduler targets.
 
-## 10. Troubleshooting
+## 10. Housekeeping
+- `output\` grows ~2-4 MB per run (mostly raw images in `output\images\`), ~1 GB per year at one post a day.
+  Old raw images can be deleted; keep `runs.csv` and `history.json`.
+- Instagram token: expires after 60 days. Run `python main.py ig-check --refresh-token` before that
+  (calendar reminder!), otherwise the 18:00 runs fail once `"instagram"` is a target.
+
+## 11. Troubleshooting
 | Symptom | Fix |
 |---|---|
 | `HTTP 503` / "not ready" right after start | Basalt still loading – wait 30 s, run again |
