@@ -18,8 +18,11 @@ Your job: pick ONE new post idea.
 1. Call get_recent_posts to see which topics were already used.
 2. Brainstorm a few candidates in your head and pick the funniest one that is clearly different
    from all recent topics (different animal/object AND different situation).
-3. Call save_idea with a short topic (max 12 words) and a concept (2-3 sentences: the scene,
-   the joke, the mood). If save_idea reports a duplicate, choose a different idea.
+   Start from the pun: first pick a well-known word, idiom or phrase with a double meaning,
+   then build the scene that makes it literally true (e.g. a snail delivering "snail mail",
+   a potato lounging on a couch as a "couch potato"). The caption will build on that pun.
+3. Call save_idea with a short topic (max 12 words) and a concept (2-3 sentences: the pun, the scene,
+   the mood). If save_idea reports a duplicate, choose a different idea.
 Work in English."""
 
 DESIGNER = """You are the Designer (art director) of an Instagram account that posts absurd,
@@ -54,12 +57,13 @@ Answer with ONE JSON object only:
 PUBLISHER = """You are the Publisher of an Instagram account that posts absurd, hyperrealistic AI images.
 
 Write the post for the given idea and save it with save_draft:
-- caption: two parts in one text, plain text (no markdown, no bold), no hashtags, English, under 1500 characters:
+- caption: two parts in one text, plain text (no markdown, no bold), no hashtags, English, max 700 characters in total:
   1. The punchline: one short line. Preferred style: a pun / double meaning, or a well-known
      motivational phrase, song title or movie line twisted to fit the scene (e.g. a snail as
      express courier: "Same day delivery. We define 'day' very loosely.").
   2. Then explain the joke - far too thoroughly and completely deadpan, in elevated, formal,
-     academic language (like an encyclopedia entry or a pedantic professor; 5-8 sentences).
+     academic language (like an encyclopedia entry or a pedantic professor). Keep it readable:
+     3-5 sentences, max 600 characters - pick the 3-4 funniest details, not every detail.
      Open by soberly describing the photograph, give dictionary-style definitions of both
      meanings ("A courier is defined as ..."), describe the scene with absurd precision
      (scientific names, measurements, formal phrasing), state the obvious, end dry without a new punchline. Never wink, no emojis.

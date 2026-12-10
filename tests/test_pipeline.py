@@ -141,3 +141,14 @@ def test_brief_reaches_the_planner(tmp_path):
 
 def test_planner_task_without_brief():
     assert planner_task("") == "Plan today's post."
+
+
+def test_save_draft_rejects_too_long_caption(tmp_path):
+    from insta_bot.tools import MAX_CAPTION_TEXT_CHARS, RunState, publisher_tools
+
+    state = RunState(run_id="r1", output_dir=tmp_path, final_image=tmp_path / "img.jpg")
+    registry = publisher_tools(state, lambda image, caption: "id")
+    too_long = registry.execute("save_draft", {"caption": "x " * MAX_CAPTION_TEXT_CHARS, "hashtags": ["#a", "#b", "#c"]})
+    assert not too_long.ok and "too long" in too_long.output
+    ok = registry.execute("save_draft", {"caption": "Short and dry.", "hashtags": ["#a", "#b", "#c"]})
+    assert ok.ok and state.caption.startswith("Short and dry.")
