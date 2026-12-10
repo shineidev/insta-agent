@@ -11,6 +11,7 @@ Phase 5  REPORT            runs.csv row + JSONL trace
 from __future__ import annotations
 
 import csv
+import random
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -56,7 +57,17 @@ class PipelineConfig:
     dry_run: bool = True
     auto: bool = False
     seed: int | None = None
-    brief: str = ""  # optional direction from the owner for this run, e.g. "a pun / double meaning"
+    brief: str = ""
+    caption_style: str = "simple"  # "simple" | "professor" | "random" (see prompts.CAPTION_STYLES)  # optional direction from the owner for this run, e.g. "a pun / double meaning"
+
+
+def pick_caption_style(setting: str, rng: random.Random | None = None) -> str:
+    """Resolve the configured caption style; "random" picks one of prompts.CAPTION_STYLES."""
+    if setting == "random":
+        return (rng or random).choice(sorted(prompts.CAPTION_STYLES))
+    if setting not in prompts.CAPTION_STYLES:
+        raise ValueError(f"unknown caption_style {setting!r}")
+    return setting
 
 
 def planner_task(brief: str = "") -> str:
@@ -224,7 +235,10 @@ class Pipeline:
         self.log("[4/5] PUBLISH" + (" (dry run)" if self.config.dry_run else ""))
         # Dry runs publish nothing, so they need no approval.
         auto = self.config.auto or self.config.dry_run
-        publisher = self._agent(prompts.PUBLISHER, publisher_tools(state, self.publish_fn), "publish_post", tracer, auto)
+        style = pick_caption_style(self.config.caption_style)
+        self.log(f"      caption style: {style}")
+        tracer.log("caption_style", style=style)
+        publisher = self._agent(prompts.publisher_prompt(style), publisher_tools(state, self.publish_fn, style), "publish_post", tracer, auto)
         result = publisher.run(f"Idea: {state.topic}\nConcept: {state.concept}\nImage prompt: {state.image_prompt}")
         record.add_agent(result)
 

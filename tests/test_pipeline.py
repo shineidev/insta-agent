@@ -5,10 +5,11 @@ import json
 from contextlib import contextmanager
 from types import SimpleNamespace
 
+import pytest
 from PIL import Image
 
 from harness.llm import LLMClient
-from insta_bot.pipeline import planner_task, Pipeline, PipelineConfig
+from insta_bot.pipeline import pick_caption_style, planner_task, Pipeline, PipelineConfig
 from tests.fakes import FakeOpenAI, call, reply
 
 GOOD_PROMPT = " ".join(["editorial photo of a pigeon in a suit chairing a board meeting"] * 3)
@@ -147,8 +148,30 @@ def test_save_draft_rejects_too_long_caption(tmp_path):
     from insta_bot.tools import MAX_CAPTION_TEXT_CHARS, RunState, publisher_tools
 
     state = RunState(run_id="r1", output_dir=tmp_path, final_image=tmp_path / "img.jpg")
-    registry = publisher_tools(state, lambda image, caption: "id")
-    too_long = registry.execute("save_draft", {"caption": "x " * MAX_CAPTION_TEXT_CHARS, "hashtags": ["#a", "#b", "#c"]})
+    registry = publisher_tools(state, lambda image, caption: "id", "simple")
+    too_long = registry.execute("save_draft", {"caption": "x " * MAX_CAPTION_TEXT_CHARS["simple"], "hashtags": ["#a", "#b", "#c"]})
     assert not too_long.ok and "too long" in too_long.output
     ok = registry.execute("save_draft", {"caption": "Short and dry.", "hashtags": ["#a", "#b", "#c"]})
     assert ok.ok and state.caption.startswith("Short and dry.")
+
+
+def test_caption_styles():
+    import random
+
+    from insta_bot import prompts
+
+    assert "5-year-old" in prompts.publisher_prompt("simple")
+    assert "academic" in prompts.publisher_prompt("professor")
+    assert pick_caption_style("professor") == "professor"
+    assert pick_caption_style("random", random.Random(1)) in prompts.CAPTION_STYLES
+    with pytest.raises(ValueError):
+        pick_caption_style("shakespeare")
+
+
+def test_professor_style_allows_longer_captions(tmp_path):
+    from insta_bot.tools import RunState, publisher_tools
+
+    state = RunState(run_id="r1", output_dir=tmp_path, final_image=tmp_path / "img.jpg")
+    text = "word " * 120  # 600 characters: too long for "simple", fine for "professor"
+    assert not publisher_tools(state, lambda i, c: "id", "simple").execute("save_draft", {"caption": text, "hashtags": ["#a", "#b", "#c"]}).ok
+    assert publisher_tools(state, lambda i, c: "id", "professor").execute("save_draft", {"caption": text, "hashtags": ["#a", "#b", "#c"]}).ok

@@ -54,27 +54,51 @@ Check explicitly that the key action/pose from the image prompt is really visibl
 Answer with ONE JSON object only:
 {"score": <1-10>, "reasons": "<one or two sentences>", "improved_prompt": "<a better image prompt that fixes the problems, or the same prompt if score >= 7>"}"""
 
-PUBLISHER = """You are the Publisher of an Instagram account that posts absurd, hyperrealistic AI images.
-
-Write the post for the given idea and save it with save_draft:
-- caption: two parts in one text, plain text (no markdown, no bold), no hashtags, English, max 700 characters in total:
-  1. The punchline: one short line. Preferred style: a pun / double meaning, or a well-known
-     motivational phrase, song title or movie line twisted to fit the scene (e.g. a snail as
-     express courier: "Same day delivery. We define 'day' very loosely.").
-  2. Then explain the joke - far too thoroughly and completely deadpan, in elevated, formal,
-     academic language (like an encyclopedia entry or a pedantic professor). Keep it readable:
+# Caption styles: the pipeline picks one per run (config [pipeline] caption_style).
+# Both start with the same short punchline; they differ in how the joke is explained.
+CAPTION_STYLES = {
+    # Default since 2026-12-10 (Tobias): explained like to a 5-year-old, completely dumb.
+    "simple": """explain the joke like to a 5-year-old: completely dumb and deadpan.
+     Very short sentences (3-8 words each), simple words only, 5-9 sentences, max 350 characters.
+     Say what is in the picture, say the double meaning out loud, state the obvious, then end
+     on one flat, dumb sentence. No big words, no irony, no winks, no emojis. Style example:
+     "This is a potato. It is on a couch. That makes it a couch potato. It is watching TV.
+     It has been there all day. It will not get up. Potatoes cannot get up. It is not lazy.
+     It is a potato." """,
+    # Alternative: pedantic professor / encyclopedia entry.
+    "professor": """explain the joke far too thoroughly and completely deadpan, in elevated,
+     formal, academic language (like an encyclopedia entry or a pedantic professor).
      3-5 sentences, max 600 characters - pick the 3-4 funniest details, not every detail.
      Open by soberly describing the photograph, give dictionary-style definitions of both
-     meanings ("A courier is defined as ..."), describe the scene with absurd precision
-     (scientific names, measurements, formal phrasing), state the obvious, end dry without a new punchline. Never wink, no emojis.
-     Over-explaining the obvious is the second joke, so keep it serious. Style example:
+     meanings, describe the scene with absurd precision (scientific names, measurements),
+     state the obvious, end dry without a new punchline. Never wink, no emojis. Style example:
      "The expression 'snail mail' is a compound of two elements that do not agree with each
      other. 'Snail' denotes a shelled gastropod mollusc that propels itself at roughly 0.03 miles
-     per hour. [...] It should be noted that the snail is not being ridiculed here. It is doing
-     the job, it is dressed for the job, and the queue behind it is moving."
+     per hour. [...] It should be noted that the snail is not being ridiculed here." """,
+}
+
+PUBLISHER_TEMPLATE = """You are the Publisher of an Instagram account that posts absurd, hyperrealistic AI images.
+
+Write the post for the given idea and save it with save_draft:
+- caption: two parts in one text, plain text (no markdown, no bold), no hashtags, English:
+  1. The punchline: one short line that names the pun / double meaning (e.g. "Couch potato.",
+     "Snail mail.", "There is a mole in the company."). A twisted well-known phrase also works.
+  2. Then {style}
+  Put an empty line between the punchline and the explanation. Only describe things that are
+  in the image prompt - the reader sees the image, so do not invent extra details.
   Do not quote more than a few words of a song. Do not mention that it is AI - the disclosure
   is added automatically.
 - hashtags should include 1-2 broad tags (#ai, #absurd) plus the topic (#f1, #sloth, ...).
 - hashtags: 3-8 relevant hashtags as a list (e.g. ["#absurd", "#pigeon", "#ceo"]).
 If save_draft returns an error, fix the problem and call it again.
 After the draft is saved, call publish_post. Then answer with a one-sentence summary."""
+
+
+def publisher_prompt(style: str) -> str:
+    """System prompt for the Publisher with the given caption style ("simple" or "professor")."""
+    if style not in CAPTION_STYLES:
+        raise ValueError(f"unknown caption style {style!r}, use one of {sorted(CAPTION_STYLES)}")
+    return PUBLISHER_TEMPLATE.format(style=CAPTION_STYLES[style])
+
+
+PUBLISHER = publisher_prompt("simple")  # default, kept for callers that need a fixed prompt

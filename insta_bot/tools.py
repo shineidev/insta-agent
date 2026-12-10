@@ -34,8 +34,9 @@ class RunState:
     critic_scores: list[int] = field(default_factory=list)
 
 
-# Caption text written by the model, before hashtags + disclosure are added.
-MAX_CAPTION_TEXT_CHARS = 800
+# Hard limits for the caption text written by the model (before hashtags + disclosure),
+# per caption style. Long explanations are not read to the end (Tobias, 2026-12-10).
+MAX_CAPTION_TEXT_CHARS = {"simple": 450, "professor": 800}
 
 PublishFn = Callable[[Path, str], str]  # (image_path, caption) -> media id
 
@@ -94,10 +95,11 @@ def designer_tools(state: RunState) -> ToolRegistry:
     return registry
 
 
-def publisher_tools(state: RunState, publish_fn: PublishFn) -> ToolRegistry:
+def publisher_tools(state: RunState, publish_fn: PublishFn, caption_style: str = "simple") -> ToolRegistry:
     """Tools for the Publisher: save a draft (guardrails), publish it (approval gate)."""
     registry = ToolRegistry()
     drafts_dir = state.output_dir / "drafts"
+    max_chars = MAX_CAPTION_TEXT_CHARS[caption_style]
 
     @registry.register()
     def save_draft(caption: str, hashtags: list[str]) -> str:
@@ -109,10 +111,9 @@ def publisher_tools(state: RunState, publish_fn: PublishFn) -> ToolRegistry:
         """
         if state.final_image is None:
             raise RuntimeError("no approved image yet")
-        # Hard limit in code: long explanations are not read to the end (Tobias, 2026-12-10).
-        if len(caption) > MAX_CAPTION_TEXT_CHARS:
+        if len(caption) > max_chars:
             raise ValueError(
-                f"caption too long: {len(caption)} > {MAX_CAPTION_TEXT_CHARS} characters. "
+                f"caption too long: {len(caption)} > {max_chars} characters. "
                 "Shorten the explanation, keep only the funniest details."
             )
         full_caption = build_caption(caption, hashtags)  # raises CaptionError -> model sees why
