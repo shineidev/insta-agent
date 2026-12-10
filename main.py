@@ -169,6 +169,14 @@ def run(config: dict, dry_run: bool, auto: bool, brief: str = "", unload_after: 
     return 0 if record.status in ("published", "dry_run") else 1
 
 
+def stats(config: dict, last: int) -> int:
+    """Print a summary of output/runs.csv (no GPU, no network)."""
+    from insta_bot.stats import format_report, read_runs
+
+    print(format_report(read_runs(Path(config["paths"]["output_dir"]) / "runs.csv"), last=last))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch to a command."""
     parser = argparse.ArgumentParser(prog="insta-agent")
@@ -182,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     image.add_argument("--seed", type=int, default=42)
     ig = sub.add_parser("ig-check", help="check the Instagram token and publishing quota")
     ig.add_argument("--refresh-token", action="store_true", help="extend the long-lived token by 60 days")
+    stats_parser = sub.add_parser("stats", help="summary of all runs (output/runs.csv)")
+    stats_parser.add_argument("--last", type=int, default=10, help="how many recent runs to list")
     run_parser = sub.add_parser("run", help="create (and publish) one post")
     run_parser.add_argument("--dry-run", action="store_true", help="do everything except publishing")
     run_parser.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
@@ -198,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
         return gpu_check(config, args.cycles)
     if args.command == "image-check":
         return image_check(config, args.prompt, args.seed)
+    if args.command == "stats":
+        return stats(config, args.last)
     if args.command == "ig-check":
         return ig_check(config, args.refresh_token)
     return run(config, args.dry_run, args.auto, args.brief, args.unload_after)
