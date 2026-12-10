@@ -197,7 +197,7 @@ class Pipeline:
             # The LLM must not be called inside this block: Basalt would load the model again.
             with self.gpu.gpu_released():
                 result = self.render(prompt, raw_path, base_seed + attempt)
-            record.imagegen_seconds += round(float(getattr(result, "seconds", 0.0)), 2)
+            record.imagegen_seconds = round(record.imagegen_seconds + float(getattr(result, "seconds", 0.0)), 2)  # avoid float noise in runs.csv
             tracer.log("image", attempt=attempt, prompt=prompt, path=str(raw_path))
 
             self.log("[3/5] CRITIC")
