@@ -36,6 +36,7 @@ offload = "model"          # "none" | "model" | "sequential"
 [pipeline]
 min_score = 7              # critic score needed to publish (1-10)
 max_retries = 2            # regenerate at most this often with the improved prompt
+caption_style = "simple"   # "simple" (explained like to a 5-year-old), "professor" (academic) or "random"
 
 [publish]
 targets = ["discord"]      # where `main.py run` posts: "discord" (review channel), "instagram", or both

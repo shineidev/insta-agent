@@ -48,6 +48,7 @@ DEFAULTS: dict[str, Any] = {
     "pipeline": {
         "min_score": 7,
         "max_retries": 2,
+        "caption_style": "simple",
     },
     "publish": {
         "targets": ["discord"],

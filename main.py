@@ -157,6 +157,7 @@ def run(config: dict, dry_run: bool, auto: bool, brief: str = "") -> int:
             dry_run=dry_run,
             auto=auto or config["agent"]["auto_approve"],
             brief=brief,
+            caption_style=pipeline_cfg.get("caption_style", "simple"),
         ),
         llm=LLMClient.from_config(config["llm"]),
         gpu=BasaltManager.from_config(config["gpu"], model=config["llm"]["model"]),
