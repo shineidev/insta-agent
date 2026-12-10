@@ -225,7 +225,14 @@ Giad: `feat/instagram`, `.env` with `DISCORD_WEBHOOK_URL`, `[publish] targets = 
 Draft posted to the Discord review channel after Tobias' OK (`discord:1580530961249210470`). Model unloaded.
 Fixed `pip install -e .` (explicit packages in `pyproject.toml`).
 
+### 2026-12-10 – content style (PR #16, merged)
+- `run --brief "..."` steers the Planner. Planner now starts from a pun (idiom/word with a double meaning,
+  then the scene that makes it literal). Caption = one punchline + short deadpan, academic over-explanation
+  (3-5 sentences, prompt max 700 chars, hard limit 800 in `save_draft`). Style chosen by Tobias.
+- Real runs posted to Discord: snail "snail mail" (critic 3→5→7, 507 s), goat "G.O.A.T." (8, 208 s).
+- PR #14 (Discord + Instagram code) merged; issue #15 closed.
+
 ### Next
-- M5 (#6): Discord works (PR #14, waiting for merge approval). Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
+- M5 (#6): Discord works. Instagram real test still open. Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
   (Creator account, Meta app, token in `.env`, `winget install Cloudflare.cloudflared`).
 - M6 (#7): Task Scheduler at 18:00 with `--auto`. M7 (#8): `docs/ARCHITECTURE.md` for the presentation.
