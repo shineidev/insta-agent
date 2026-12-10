@@ -43,6 +43,7 @@ Everything runs **locally** on one Windows PC ("Giad"). No cloud LLM, no cloud i
 | Evaluation | No model comparison. Every run writes a log with a rating: steps, tool errors, format errors, latency, tokens/s, critic score(s), final status. |
 | Secrets | Instagram token only in `.env` / environment variables. Never in code, config or git. |
 | Repo | GitHub. Feature branches + PRs, nothing on `main` (see `CLAUDE.md`). |
+| Draft review (added 2026-12-10) | Discord webhook as publish target (`[publish].targets`), first as stand-in for Instagram, later as review channel. URL only in `.env`. |
 
 ---
 
@@ -218,7 +219,13 @@ Tobias proposed multiple agent roles. Implemented: **Planner** (topic brainstorm
 calls `publish_post` behind the approval gate; Graph API logic stays deterministic code). All roles run
 sequentially on the same loaded Qwen4, each as its own `Agent` instance.
 
+### 2026-12-10 – first real Discord post (#15)
+Giad: `feat/instagram`, `.env` with `DISCORD_WEBHOOK_URL`, `[publish] targets = ["discord"]`. 73 tests green.
+`main.py run --dry-run --auto`: "Raccoon as a forensic accountant auditing a tax file", critic 6 → 7, 313 s.
+Draft posted to the Discord review channel after Tobias' OK (`discord:1580530961249210470`). Model unloaded.
+Fixed `pip install -e .` (explicit packages in `pyproject.toml`).
+
 ### Next
-- M5 (#6): Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
+- M5 (#6): Discord works (PR #14, waiting for merge approval). Instagram publishing – code ready; Tobias must do the manual steps in `docs/SETUP_INSTAGRAM.md`
   (Creator account, Meta app, token in `.env`, `winget install Cloudflare.cloudflared`).
 - M6 (#7): Task Scheduler at 18:00 with `--auto`. M7 (#8): `docs/ARCHITECTURE.md` for the presentation.

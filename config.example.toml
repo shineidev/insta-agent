@@ -37,5 +37,17 @@ offload = "model"          # "none" | "model" | "sequential"
 min_score = 7              # critic score needed to publish (1-10)
 max_retries = 2            # regenerate at most this often with the improved prompt
 
+[publish]
+targets = ["discord"]      # where `main.py run` posts: "discord" (review channel), "instagram", or both
+
+[discord]
+username = "insta-agent"   # name shown on the webhook message
+# The webhook URL is a secret: only in .env as DISCORD_WEBHOOK_URL
+
+[instagram]
+api_version = "v26.0"      # Graph API version (graph.instagram.com)
+cloudflared = "cloudflared"  # or full path to cloudflared.exe
+# Token and user id come ONLY from .env / environment: IG_ACCESS_TOKEN, IG_USER_ID
+
 [paths]
 output_dir = "output"

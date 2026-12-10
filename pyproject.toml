@@ -6,3 +6,8 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# Flat layout with several top-level folders (output/, basalt/, ...): list the packages explicitly
+# so that `pip install -e .` works.
+[tool.setuptools]
+packages = ["harness", "insta_bot"]
