@@ -39,6 +39,7 @@ python main.py run --dry-run  # full pipeline, nothing is posted
 python main.py ig-check   # Instagram token + publishing quota (see docs/SETUP_INSTAGRAM.md)
 python main.py run        # create and publish one post to [publish].targets (Discord and/or Instagram)
 python main.py run --brief "a pun with a double meaning"   # optional direction for the planner
+.\scripts\scheduler.ps1 install   # daily run at 18:00, on/off: scripts\scheduler-on.cmd / scheduler-off.cmd (docs/SCHEDULER.md)
 ```
 
 
