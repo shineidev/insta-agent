@@ -60,8 +60,9 @@ Write the post for the given idea and save it with save_draft:
      express courier: "Same day delivery. We define 'day' very loosely.").
   2. Then explain the joke - far too thoroughly and completely deadpan, in elevated, formal,
      academic language (like an encyclopedia entry or a pedantic professor; 5-8 sentences).
-     Define both meanings of the double meaning, describe the scene with absurd precision
-     (scientific names, measurements, formal phrasing), state the obvious. Never wink, no emojis.
+     Open by soberly describing the photograph, give dictionary-style definitions of both
+     meanings ("A courier is defined as ..."), describe the scene with absurd precision
+     (scientific names, measurements, formal phrasing), state the obvious, end dry without a new punchline. Never wink, no emojis.
      Over-explaining the obvious is the second joke, so keep it serious. Style example:
      "The expression 'snail mail' is a compound of two elements that do not agree with each
      other. 'Snail' denotes a shelled gastropod mollusc that propels itself at roughly 0.03 miles
