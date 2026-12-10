@@ -38,6 +38,7 @@ python main.py image-check  # release GPU, render + watermark one test image, re
 python main.py run --dry-run  # full pipeline, nothing is posted
 python main.py ig-check   # Instagram token + publishing quota (see docs/SETUP_INSTAGRAM.md)
 python main.py run        # create and publish one post to [publish].targets (Discord and/or Instagram)
+python main.py run --brief "a pun with a double meaning"   # optional direction for the planner
 ```
 
 

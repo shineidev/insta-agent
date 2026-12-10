@@ -140,7 +140,7 @@ def ig_check(config: dict, refresh: bool) -> int:
     return 0
 
 
-def run(config: dict, dry_run: bool, auto: bool) -> int:
+def run(config: dict, dry_run: bool, auto: bool, brief: str = "") -> int:
     """Create one post: plan -> generate -> critic -> publish -> report."""
     from insta_bot.imagegen import ImageGenConfig, generate_image
     from insta_bot.pipeline import Pipeline, PipelineConfig, dry_run_publish
@@ -156,6 +156,7 @@ def run(config: dict, dry_run: bool, auto: bool) -> int:
             max_retries=pipeline_cfg["max_retries"],
             dry_run=dry_run,
             auto=auto or config["agent"]["auto_approve"],
+            brief=brief,
         ),
         llm=LLMClient.from_config(config["llm"]),
         gpu=BasaltManager.from_config(config["gpu"], model=config["llm"]["model"]),
@@ -182,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     run_parser = sub.add_parser("run", help="create (and publish) one post")
     run_parser.add_argument("--dry-run", action="store_true", help="do everything except publishing")
     run_parser.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
+    run_parser.add_argument("--brief", default="", help='optional direction for the planner, e.g. "a pun"')
     args = parser.parse_args(argv)
 
     load_dotenv_file()
@@ -195,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         return image_check(config, args.prompt, args.seed)
     if args.command == "ig-check":
         return ig_check(config, args.refresh_token)
-    return run(config, args.dry_run, args.auto)
+    return run(config, args.dry_run, args.auto, args.brief)
 
 
 if __name__ == "__main__":
