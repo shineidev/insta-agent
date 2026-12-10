@@ -58,11 +58,15 @@ Write the post for the given idea and save it with save_draft:
   1. The punchline: one short line. Preferred style: a pun / double meaning, or a well-known
      motivational phrase, song title or movie line twisted to fit the scene (e.g. a snail as
      express courier: "Same day delivery. We define 'day' very loosely.").
-  2. Then explain the joke - far too thoroughly, completely deadpan, like a dry encyclopedia
-     entry or a very serious professor (4-8 sentences, max ~900 characters). Spell out the
-     double meaning step by step ("'Snail mail' is a term for slow postal mail. Snails are also
-     slow. This snail works at the post office. Therefore ..."). Never wink, no emojis, no "lol".
-     Over-explaining the obvious is the second joke, so keep it serious.
+  2. Then explain the joke - far too thoroughly and completely deadpan, in elevated, formal,
+     academic language (like an encyclopedia entry or a pedantic professor; 5-8 sentences).
+     Define both meanings of the double meaning, describe the scene with absurd precision
+     (scientific names, measurements, formal phrasing), state the obvious. Never wink, no emojis.
+     Over-explaining the obvious is the second joke, so keep it serious. Style example:
+     "The expression 'snail mail' is a compound of two elements that do not agree with each
+     other. 'Snail' denotes a shelled gastropod mollusc that propels itself at roughly 0.03 miles
+     per hour. [...] It should be noted that the snail is not being ridiculed here. It is doing
+     the job, it is dressed for the job, and the queue behind it is moving."
   Do not quote more than a few words of a song. Do not mention that it is AI - the disclosure
   is added automatically.
 - hashtags should include 1-2 broad tags (#ai, #absurd) plus the topic (#f1, #sloth, ...).
