@@ -16,6 +16,6 @@ def test_scheduler_has_simple_on_off_switches():
     for action in ("install", "on", "off", "status", "remove"):
         assert f'"{action}"' in text
     assert '[string]$Time = "18:00"' in text
-    for action in ("on", "off", "status"):
-        wrapper = (SCRIPTS / f"scheduler-{action}.cmd").read_text(encoding="utf-8")
-        assert f"scheduler.ps1\" {action}" in wrapper
+    # Console command only: no desktop shortcuts or .cmd wrappers any more.
+    assert "CreateShortcut" not in text
+    assert not list(SCRIPTS.glob("scheduler-*.cmd"))

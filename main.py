@@ -6,11 +6,14 @@
     python main.py run --dry-run      # full pipeline without publishing
     python main.py run [--auto]       # full pipeline with publishing (approval prompt unless --auto)
     python main.py ig-check           # Instagram token + publishing quota
+    python main.py stats              # summary of all runs (output/runs.csv)
+    python main.py schedule [on|off|status|install|remove]   # daily run at 18:00 (Windows)
 """
 
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
@@ -177,6 +180,32 @@ def stats(config: dict, last: int) -> int:
     return 0
 
 
+SCHEDULER_SCRIPT = Path(__file__).resolve().parent / "scripts" / "scheduler.ps1"
+
+
+def schedule_command(action: str, time: str | None = None) -> list[str]:
+    """Build the PowerShell call for scripts/scheduler.ps1 (Windows Task Scheduler)."""
+    command = [
+        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+        "-File", str(SCHEDULER_SCRIPT), action,
+    ]
+    if time:
+        command += ["-Time", time]
+    return command
+
+
+def schedule(action: str, time: str | None = None) -> int:
+    """Turn the daily run on/off or show its status.
+
+    The logic lives in scheduler.ps1 (Task Scheduler is PowerShell-only); this wrapper exists so
+    every command of the project is started the same way: python main.py <command>.
+    """
+    if sys.platform != "win32":
+        print("schedule only works on Windows (Task Scheduler).")
+        return 1
+    return subprocess.run(schedule_command(action, time)).returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch to a command."""
     parser = argparse.ArgumentParser(prog="insta-agent")
@@ -192,12 +221,19 @@ def main(argv: list[str] | None = None) -> int:
     ig.add_argument("--refresh-token", action="store_true", help="extend the long-lived token by 60 days")
     stats_parser = sub.add_parser("stats", help="summary of all runs (output/runs.csv)")
     stats_parser.add_argument("--last", type=int, default=10, help="how many recent runs to list")
+    sched = sub.add_parser("schedule", help="daily run at 18:00: status / on / off / install / remove")
+    sched.add_argument("action", nargs="?", default="status",
+                       choices=["status", "on", "off", "install", "remove"])
+    sched.add_argument("--time", help="HH:MM for install, default 18:00")
     run_parser = sub.add_parser("run", help="create (and publish) one post")
     run_parser.add_argument("--dry-run", action="store_true", help="do everything except publishing")
     run_parser.add_argument("--auto", action="store_true", help="skip the approval prompt (unattended runs)")
     run_parser.add_argument("--unload-after", action="store_true", help="unload the LLM after the run (frees the GPU)")
     run_parser.add_argument("--brief", default="", help='optional direction for the planner, e.g. "a pun"')
     args = parser.parse_args(argv)
+
+    if args.command == "schedule":  # needs no config or secrets
+        return schedule(args.action, args.time)
 
     load_dotenv_file()
     config = load_config(args.config)

@@ -3,8 +3,7 @@
     Turn the daily insta-agent run on or off (Windows Task Scheduler).
 
 .DESCRIPTION
-    install  register the task "insta-agent-daily" (daily at -Time, default 18:00), enable it and
-             put three shortcuts on the desktop: "insta-agent ON", "insta-agent OFF", "insta-agent status"
+    install  register the task "insta-agent-daily" (daily at -Time, default 18:00) and enable it
     on       enable the task
     off      disable the task (it stays registered, nothing runs)
     status   show whether it is enabled, the next and the last run and its result
@@ -13,6 +12,8 @@
     The task runs scripts\run_daily.ps1 as the current user and only while that user is
     logged on (no password is stored). If the PC is off or asleep at that time, the run is
     skipped and NOT repeated later - so nothing gets posted in the middle of the night.
+
+    Usually called via the console command: python main.py schedule <action> [--time HH:MM]
 
 .EXAMPLE
     .\scripts\scheduler.ps1 install
@@ -33,19 +34,8 @@ function Get-Task {
     Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 }
 
-function New-DesktopShortcuts {
-    # Double-click switches for people who do not want to open PowerShell.
-    $desktop = [Environment]::GetFolderPath("Desktop")
-    $shell = New-Object -ComObject WScript.Shell
-    foreach ($item in @(@("on", "ON"), @("off", "OFF"), @("status", "status"))) {
-        $link = $shell.CreateShortcut((Join-Path $desktop "insta-agent $($item[1]).lnk"))
-        $link.TargetPath = Join-Path $PSScriptRoot "scheduler-$($item[0]).cmd"
-        $link.WorkingDirectory = $PSScriptRoot
-        $link.Save()
-    }
-}
-
-function Remove-DesktopShortcuts {
+function Remove-OldDesktopShortcuts {
+    # Earlier versions put ON/OFF/status shortcuts on the desktop; clean them up.
     $desktop = [Environment]::GetFolderPath("Desktop")
     foreach ($name in @("ON", "OFF", "status")) {
         Remove-Item (Join-Path $desktop "insta-agent $name.lnk") -ErrorAction SilentlyContinue
@@ -55,7 +45,7 @@ function Remove-DesktopShortcuts {
 function Show-Status {
     $task = Get-Task
     if (-not $task) {
-        Write-Host "Scheduler: NOT INSTALLED  (run: .\scripts\scheduler.ps1 install)"
+        Write-Host "Scheduler: NOT INSTALLED  (run: python main.py schedule install)"
         return
     }
     $info = Get-ScheduledTaskInfo -TaskName $TaskName
@@ -85,11 +75,11 @@ switch ($Action) {
         Register-ScheduledTask -TaskName $TaskName -Action $taskAction -Trigger $trigger `
             -Settings $settings -Principal $principal `
             -Description "insta-agent: create and publish one post (scripts\run_daily.ps1)" -Force | Out-Null
-        New-DesktopShortcuts
-        Write-Host "Installed '$TaskName' (daily at $Time) + desktop shortcuts."
+        Remove-OldDesktopShortcuts
+        Write-Host "Installed '$TaskName' (daily at $Time)."
     }
     "on" {
-        if (-not (Get-Task)) { throw "Not installed yet - run: .\scripts\scheduler.ps1 install" }
+        if (-not (Get-Task)) { throw "Not installed yet - run: python main.py schedule install" }
         Enable-ScheduledTask -TaskName $TaskName | Out-Null
     }
     "off" {
@@ -98,8 +88,8 @@ switch ($Action) {
     }
     "remove" {
         if (Get-Task) { Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false }
-        Remove-DesktopShortcuts
-        Write-Host "Removed '$TaskName' and the desktop shortcuts."
+        Remove-OldDesktopShortcuts
+        Write-Host "Removed '$TaskName'."
         return
     }
 }

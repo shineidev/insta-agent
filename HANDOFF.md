@@ -212,6 +212,7 @@ approval gate, JSONL trace, run stats) may be reused as a starting point for M1.
 | 2026-12-09 | M3 (#4) | Z-Image Turbo on Giad: `bnb_4bit` + model offload = 16 s/image, 6.8 GB peak VRAM; 8-bit unusable (>20 min). Fixes: `USE_HUB_KERNELS=NO` (no triton on Windows), torch pinned to cu128 build, Basalt log file. Python venv instead of conda on Giad. Details: `docs/SETUP_IMAGEGEN.md`. |
 | 2026-12-09 | M4 (#5) | 3-role pipeline (Planner → Designer + vision critic → Publisher) dry run on Giad: "Sloth as Formula 1 pit crew chief", critic 6 → 7, status dry_run, 312 s total (LLM 69 s @ 43 tok/s, images 154 s, Basalt switching 89 s), 0 tool/format errors. Fixes: wait for Basalt `startup.state == ready` (503 on early /load), critic sees the raw image (watermark cost points). Vision enabled in Giad's `basalt_config.json` (backup kept). |
 | 2026-12-09 | Rules | Merge rule: Claude merges only after asking Tobias about that specific PR (see `CLAUDE.md`). |
+| 2026-12-10 | M6 (#7) | First scheduled run 18:00 on Giad: "Mallard security.", critic 5 → 7, published to Discord (`discord:1580632736970838108`), 615 s total (images 382 s, slower than daytime), exit code 0, model unloaded. Desktop ON/OFF/status shortcuts replaced by the console command `python main.py schedule [on|off|status|install|remove]`. |
 
 ### Agent roles (implemented in M4)
 Tobias proposed multiple agent roles. Implemented: **Planner** (topic brainstorming, history check) →
